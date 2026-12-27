@@ -17,6 +17,7 @@ import {createTalents} from './progression/editor.js';
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
 const menu=document.querySelector('#paused');
 let devAuthorized=false;
+let showHitboxes=false;
 const start=document.querySelector('#start');
 const hud=document.querySelector('#hud');
 const practice=document.querySelector('#practice');
@@ -41,10 +42,12 @@ function setDevMode(enabled){
   devOptions.hidden=!enabled;
   const active=name=>enabled&&devOptions.elements.namedItem(name).checked;
   setDevPunch(active('punch'));
+  showHitboxes=active('hitboxes');
   player.devInvincible=active('invincible');
   if(player.devInvincible)player.hurtFlash=0;
   document.querySelector('#fps').hidden=!active('fps');
   player.showHealth();
+  sceneDirty=true;
 }
 
 function syncSettings(){
@@ -460,6 +463,32 @@ function render(){
     if(mode==='practice')dummy.draw(c);
     drawSkills(c,player);
     drawPlayer(c);
+    if(showHitboxes){
+      const clone={...player,x:player.x+78,y:player.y,vx:0,vy:0,walk:0,dodge:null,hurtFlash:0};
+      drawPlayer(c,clone);
+      const drawHitbox=(x,y,radius,color)=>{
+        c.save();
+        c.beginPath();
+        c.arc(x,y,radius,0,TAU);
+        c.fillStyle=color+'30';
+        c.fill();
+        c.setLineDash([]);
+        c.strokeStyle='#07111ddd';
+        c.lineWidth=5/scale;
+        c.stroke();
+        c.strokeStyle=color;
+        c.lineWidth=3/scale;
+        c.setLineDash([6/scale,3/scale]);
+        c.stroke();
+        c.restore();
+      };
+      drawHitbox(player.x,player.y,player.radius,'#55eaff');
+      drawHitbox(clone.x,clone.y,clone.radius,'#ffcf66');
+      if(mode==='practice')drawHitbox(dummy.x,dummy.y,dummy.radius,'#ff647c');
+      for(const ally of practiceAllies?.units??[]){
+        if(ally.hp>0)drawHitbox(ally.x,ally.y,ally.radius,'#70f0a9');
+      }
+    }
     drawAttack(c);
     if(mode==='practice')dummy.drawFeedback(c,scale);
   }
