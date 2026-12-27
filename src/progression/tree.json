@@ -1,0 +1,1734 @@
+{
+  "general": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Сердце арены",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Твёрдая рука",
+        "x": -95,
+        "y": -78,
+        "effect": "damage",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Клятва меча",
+        "x": -252,
+        "y": -78,
+        "effect": "health",
+        "value": 10,
+        "cost": 1,
+        "unlocks": [
+          "knight"
+        ]
+      },
+      {
+        "id": "skill3",
+        "name": "Стойка",
+        "x": -252,
+        "y": -222,
+        "effect": "armor",
+        "value": 4,
+        "cost": 1
+      },
+      {
+        "id": "skill4",
+        "name": "Замах",
+        "x": -416,
+        "y": -78,
+        "effect": "haste",
+        "value": 6,
+        "cost": 1
+      },
+      {
+        "id": "skill5",
+        "name": "Удар в брешь",
+        "x": -416,
+        "y": -222,
+        "effect": "crit",
+        "value": 6,
+        "cost": 2
+      },
+      {
+        "id": "skill6",
+        "name": "Лёгкий шаг",
+        "x": 95,
+        "y": -78,
+        "effect": "speed",
+        "value": 12,
+        "cost": 1
+      },
+      {
+        "id": "skill7",
+        "name": "Зов леса",
+        "x": 252,
+        "y": -78,
+        "effect": "dodge",
+        "value": 6,
+        "cost": 1,
+        "unlocks": [
+          "archer"
+        ]
+      },
+      {
+        "id": "skill8",
+        "name": "Меткость",
+        "x": 252,
+        "y": -222,
+        "effect": "crit",
+        "value": 4,
+        "cost": 1
+      },
+      {
+        "id": "skill9",
+        "name": "Быстрый бег",
+        "x": 416,
+        "y": -78,
+        "effect": "speed",
+        "value": 16,
+        "cost": 1
+      },
+      {
+        "id": "skill10",
+        "name": "На опережение",
+        "x": 416,
+        "y": -222,
+        "effect": "haste",
+        "value": 10,
+        "cost": 2
+      },
+      {
+        "id": "skill11",
+        "name": "Искра",
+        "x": 95,
+        "y": 78,
+        "effect": "haste",
+        "value": 6,
+        "cost": 1
+      },
+      {
+        "id": "skill12",
+        "name": "Дар магии",
+        "x": 252,
+        "y": 78,
+        "effect": "damage",
+        "value": 1,
+        "cost": 1,
+        "unlocks": [
+          "mage"
+        ]
+      },
+      {
+        "id": "skill13",
+        "name": "Концентрация",
+        "x": 252,
+        "y": 222,
+        "effect": "crit",
+        "value": 4,
+        "cost": 1
+      },
+      {
+        "id": "skill14",
+        "name": "Медитация",
+        "x": 416,
+        "y": 78,
+        "effect": "health",
+        "value": 12,
+        "cost": 1
+      },
+      {
+        "id": "skill15",
+        "name": "Второй поток",
+        "x": 416,
+        "y": 222,
+        "effect": "haste",
+        "value": 12,
+        "cost": 2
+      },
+      {
+        "id": "skill16",
+        "name": "Живучесть",
+        "x": -95,
+        "y": 78,
+        "effect": "health",
+        "value": 12,
+        "cost": 1
+      },
+      {
+        "id": "skill17",
+        "name": "Голос могил",
+        "x": -252,
+        "y": 78,
+        "effect": "fury",
+        "value": 2,
+        "cost": 1,
+        "unlocks": [
+          "darkMage"
+        ]
+      },
+      {
+        "id": "skill18",
+        "name": "Стойкость",
+        "x": -252,
+        "y": 222,
+        "effect": "armor",
+        "value": 4,
+        "cost": 1
+      },
+      {
+        "id": "skill19",
+        "name": "Воля к жизни",
+        "x": -416,
+        "y": 78,
+        "effect": "health",
+        "value": 15,
+        "cost": 1
+      },
+      {
+        "id": "skill20",
+        "name": "Кровопийца",
+        "x": -416,
+        "y": 222,
+        "effect": "leech",
+        "value": 1,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ],
+      [
+        "skill2",
+        "skill3"
+      ],
+      [
+        "skill2",
+        "skill4"
+      ],
+      [
+        "skill3",
+        "skill5"
+      ],
+      [
+        "skill4",
+        "skill5"
+      ],
+      [
+        "root",
+        "skill6"
+      ],
+      [
+        "skill6",
+        "skill7"
+      ],
+      [
+        "skill7",
+        "skill8"
+      ],
+      [
+        "skill7",
+        "skill9"
+      ],
+      [
+        "skill8",
+        "skill10"
+      ],
+      [
+        "skill9",
+        "skill10"
+      ],
+      [
+        "root",
+        "skill11"
+      ],
+      [
+        "skill11",
+        "skill12"
+      ],
+      [
+        "skill12",
+        "skill13"
+      ],
+      [
+        "skill12",
+        "skill14"
+      ],
+      [
+        "skill13",
+        "skill15"
+      ],
+      [
+        "skill14",
+        "skill15"
+      ],
+      [
+        "root",
+        "skill16"
+      ],
+      [
+        "skill16",
+        "skill17"
+      ],
+      [
+        "skill17",
+        "skill18"
+      ],
+      [
+        "skill17",
+        "skill19"
+      ],
+      [
+        "skill18",
+        "skill20"
+      ],
+      [
+        "skill19",
+        "skill20"
+      ]
+    ]
+  },
+  "archer": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Лесной отряд",
+        "x": -320,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Зоркость",
+        "x": -155,
+        "y": -242,
+        "effect": "crit",
+        "value": 4,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Ночной дозор",
+        "x": 20,
+        "y": -242,
+        "effect": "pierce",
+        "value": 1,
+        "cost": 1,
+        "unlocks": [
+          "forest"
+        ]
+      },
+      {
+        "id": "skill3",
+        "name": "Быстрая тетива",
+        "x": 240,
+        "y": -300,
+        "effect": "haste",
+        "value": 12,
+        "cost": 2
+      },
+      {
+        "id": "skill4",
+        "name": "Острый глаз",
+        "x": 240,
+        "y": -184,
+        "effect": "crit",
+        "value": 8,
+        "cost": 2
+      },
+      {
+        "id": "skill5",
+        "name": "Быстрый шаг",
+        "x": -155,
+        "y": 0,
+        "effect": "speed",
+        "value": 14,
+        "cost": 1
+      },
+      {
+        "id": "skill6",
+        "name": "Следопыт",
+        "x": 20,
+        "y": 0,
+        "effect": "damage",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "skill7",
+        "name": "Чутьё",
+        "x": 240,
+        "y": -58,
+        "effect": "dodge",
+        "value": 9,
+        "cost": 2
+      },
+      {
+        "id": "skill8",
+        "name": "Сила зверя",
+        "x": 240,
+        "y": 58,
+        "effect": "fury",
+        "value": 3,
+        "cost": 2
+      },
+      {
+        "id": "skill9",
+        "name": "Тропа в туман",
+        "x": -155,
+        "y": 242,
+        "effect": "dodge",
+        "value": 5,
+        "cost": 1
+      },
+      {
+        "id": "skill10",
+        "name": "Старый компас",
+        "x": 20,
+        "y": 242,
+        "effect": "haste",
+        "value": 8,
+        "cost": 1
+      },
+      {
+        "id": "skill11",
+        "name": "Тайный ход",
+        "x": 240,
+        "y": 184,
+        "effect": "speed",
+        "value": 20,
+        "cost": 2
+      },
+      {
+        "id": "skill12",
+        "name": "Оберег рощи",
+        "x": 240,
+        "y": 300,
+        "effect": "armor",
+        "value": 6,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ],
+      [
+        "skill2",
+        "skill3"
+      ],
+      [
+        "skill2",
+        "skill4"
+      ],
+      [
+        "root",
+        "skill5"
+      ],
+      [
+        "skill5",
+        "skill6"
+      ],
+      [
+        "skill6",
+        "skill7"
+      ],
+      [
+        "skill6",
+        "skill8"
+      ],
+      [
+        "root",
+        "skill9"
+      ],
+      [
+        "skill9",
+        "skill10"
+      ],
+      [
+        "skill10",
+        "skill11"
+      ],
+      [
+        "skill10",
+        "skill12"
+      ]
+    ]
+  },
+  "forest": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Тёмные лучники",
+        "x": -410,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Теневая стрела",
+        "x": -245,
+        "y": 0,
+        "effect": "shadow",
+        "value": 3,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Зоркий глаз",
+        "x": -93,
+        "y": -112,
+        "effect": "accuracy",
+        "value": 60,
+        "cost": 1
+      },
+      {
+        "id": "skill3",
+        "name": "Сквозная стрела",
+        "x": 66,
+        "y": -174,
+        "effect": "pierce",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "skill4",
+        "name": "Рикошет",
+        "x": 232,
+        "y": -112,
+        "effect": "rebound",
+        "value": 1,
+        "cost": 2
+      },
+      {
+        "id": "skill5",
+        "name": "Лёгкая поступь",
+        "x": -93,
+        "y": 112,
+        "effect": "speed",
+        "value": 16,
+        "cost": 1
+      },
+      {
+        "id": "skill6",
+        "name": "Выстрел на ходу",
+        "x": 66,
+        "y": 174,
+        "effect": "reload",
+        "value": 2,
+        "cost": 1
+      },
+      {
+        "id": "skill7",
+        "name": "Дальний выстрел",
+        "x": 232,
+        "y": 112,
+        "effect": "longshot",
+        "value": 3,
+        "cost": 2
+      },
+      {
+        "id": "skill8",
+        "name": "Чёрный залп",
+        "x": 396,
+        "y": 0,
+        "effect": "volley",
+        "value": 5,
+        "cost": 2
+      },
+      {
+        "id": "skill9",
+        "name": "Быстрая тетива",
+        "x": -245,
+        "y": -222,
+        "effect": "haste",
+        "value": 16,
+        "cost": 2
+      },
+      {
+        "id": "skill10",
+        "name": "Скрытый удар",
+        "x": -245,
+        "y": 222,
+        "effect": "crit",
+        "value": 10,
+        "cost": 2
+      },
+      {
+        "id": "archer1",
+        "name": "Призыв лучника",
+        "x": 550,
+        "y": 0,
+        "effect": "recruit",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "archer2",
+        "name": "Ещё один стрелок",
+        "x": 700,
+        "y": 0,
+        "effect": "recruit",
+        "value": 1,
+        "cost": 2
+      },
+      {
+        "id": "archer3",
+        "name": "Третий в дозоре",
+        "x": 850,
+        "y": 0,
+        "effect": "recruit",
+        "value": 1,
+        "cost": 3
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ],
+      [
+        "skill2",
+        "skill3"
+      ],
+      [
+        "skill3",
+        "skill4"
+      ],
+      [
+        "skill1",
+        "skill5"
+      ],
+      [
+        "skill5",
+        "skill6"
+      ],
+      [
+        "skill6",
+        "skill7"
+      ],
+      [
+        "skill4",
+        "skill8"
+      ],
+      [
+        "skill7",
+        "skill8"
+      ],
+      [
+        "skill2",
+        "skill9"
+      ],
+      [
+        "skill5",
+        "skill10"
+      ],
+      [
+        "root",
+        "archer1"
+      ],
+      [
+        "archer1",
+        "archer2"
+      ],
+      [
+        "archer2",
+        "archer3"
+      ]
+    ]
+  },
+  "beasts": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Звериный зов",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "unknown": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Неизведанное",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "mage": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Магия",
+        "x": -320,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Тлеющий уголь",
+        "x": -155,
+        "y": -242,
+        "effect": "damage",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Печать огня",
+        "x": 20,
+        "y": -242,
+        "effect": "fury",
+        "value": 2,
+        "cost": 1,
+        "unlocks": [
+          "hellfire"
+        ]
+      },
+      {
+        "id": "skill3",
+        "name": "Перегрев",
+        "x": 240,
+        "y": -300,
+        "effect": "haste",
+        "value": 12,
+        "cost": 2
+      },
+      {
+        "id": "skill4",
+        "name": "Вспышка",
+        "x": 240,
+        "y": -184,
+        "effect": "crit",
+        "value": 8,
+        "cost": 2
+      },
+      {
+        "id": "skill5",
+        "name": "Поток силы",
+        "x": -155,
+        "y": 0,
+        "effect": "haste",
+        "value": 8,
+        "cost": 1
+      },
+      {
+        "id": "skill6",
+        "name": "Чёрные руны",
+        "x": 20,
+        "y": 0,
+        "effect": "crit",
+        "value": 5,
+        "cost": 1
+      },
+      {
+        "id": "skill7",
+        "name": "Запретная сила",
+        "x": 240,
+        "y": -58,
+        "effect": "damage",
+        "value": 2,
+        "cost": 2
+      },
+      {
+        "id": "skill8",
+        "name": "Шаг в тень",
+        "x": 240,
+        "y": 58,
+        "effect": "dodge",
+        "value": 10,
+        "cost": 2
+      },
+      {
+        "id": "skill9",
+        "name": "Обет света",
+        "x": -155,
+        "y": 242,
+        "effect": "health",
+        "value": 12,
+        "cost": 1
+      },
+      {
+        "id": "skill10",
+        "name": "Нимб",
+        "x": 20,
+        "y": 242,
+        "effect": "armor",
+        "value": 4,
+        "cost": 1
+      },
+      {
+        "id": "skill11",
+        "name": "Чистый разум",
+        "x": 240,
+        "y": 184,
+        "effect": "haste",
+        "value": 10,
+        "cost": 2
+      },
+      {
+        "id": "skill12",
+        "name": "Благословение",
+        "x": 240,
+        "y": 300,
+        "effect": "health",
+        "value": 24,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ],
+      [
+        "skill2",
+        "skill3"
+      ],
+      [
+        "skill2",
+        "skill4"
+      ],
+      [
+        "root",
+        "skill5"
+      ],
+      [
+        "skill5",
+        "skill6"
+      ],
+      [
+        "skill6",
+        "skill7"
+      ],
+      [
+        "skill6",
+        "skill8"
+      ],
+      [
+        "root",
+        "skill9"
+      ],
+      [
+        "skill9",
+        "skill10"
+      ],
+      [
+        "skill10",
+        "skill11"
+      ],
+      [
+        "skill10",
+        "skill12"
+      ]
+    ]
+  },
+  "hellfire": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Адская магия",
+        "x": -410,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Поджог",
+        "x": -245,
+        "y": 0,
+        "effect": "burn",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Тлеющий уголь",
+        "x": -93,
+        "y": -112,
+        "effect": "embers",
+        "value": 2,
+        "cost": 1
+      },
+      {
+        "id": "skill3",
+        "name": "Пламя ярости",
+        "x": 66,
+        "y": -174,
+        "effect": "fury",
+        "value": 2,
+        "cost": 1
+      },
+      {
+        "id": "skill4",
+        "name": "Белый жар",
+        "x": 232,
+        "y": -112,
+        "effect": "scorch",
+        "value": 3,
+        "cost": 2
+      },
+      {
+        "id": "skill5",
+        "name": "Огненный ритм",
+        "x": -93,
+        "y": 112,
+        "effect": "haste",
+        "value": 10,
+        "cost": 1
+      },
+      {
+        "id": "skill6",
+        "name": "Летучие искры",
+        "x": 66,
+        "y": 174,
+        "effect": "spread",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "skill7",
+        "name": "Взрыв углей",
+        "x": 232,
+        "y": 112,
+        "effect": "flare",
+        "value": 4,
+        "cost": 2
+      },
+      {
+        "id": "skill8",
+        "name": "Огненный круг",
+        "x": 396,
+        "y": 0,
+        "effect": "inferno",
+        "value": 8,
+        "cost": 2
+      },
+      {
+        "id": "skill9",
+        "name": "Сердце печи",
+        "x": -245,
+        "y": -222,
+        "effect": "health",
+        "value": 20,
+        "cost": 2
+      },
+      {
+        "id": "skill10",
+        "name": "Печать пепла",
+        "x": -245,
+        "y": 222,
+        "effect": "armor",
+        "value": 6,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ],
+      [
+        "skill2",
+        "skill3"
+      ],
+      [
+        "skill3",
+        "skill4"
+      ],
+      [
+        "skill1",
+        "skill5"
+      ],
+      [
+        "skill5",
+        "skill6"
+      ],
+      [
+        "skill6",
+        "skill7"
+      ],
+      [
+        "skill4",
+        "skill8"
+      ],
+      [
+        "skill7",
+        "skill8"
+      ],
+      [
+        "skill2",
+        "skill9"
+      ],
+      [
+        "skill5",
+        "skill10"
+      ]
+    ]
+  },
+  "darkArts": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Тёмная магия",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "lightMagic": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Светлая магия",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "knight": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Рыцарство",
+        "x": -320,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Закалка",
+        "x": -155,
+        "y": -242,
+        "effect": "health",
+        "value": 15,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Общий сбор",
+        "x": 20,
+        "y": -242,
+        "effect": "haste",
+        "value": 8,
+        "cost": 1,
+        "unlocks": [
+          "militia"
+        ]
+      },
+      {
+        "id": "skill3",
+        "name": "Длинный шаг",
+        "x": 240,
+        "y": -300,
+        "effect": "speed",
+        "value": 14,
+        "cost": 2
+      },
+      {
+        "id": "skill4",
+        "name": "Боевое братство",
+        "x": 240,
+        "y": -184,
+        "effect": "health",
+        "value": 24,
+        "cost": 2
+      },
+      {
+        "id": "skill5",
+        "name": "Кольчуга",
+        "x": -155,
+        "y": 0,
+        "effect": "armor",
+        "value": 4,
+        "cost": 1
+      },
+      {
+        "id": "skill6",
+        "name": "Присяга",
+        "x": 20,
+        "y": 0,
+        "effect": "health",
+        "value": 14,
+        "cost": 1
+      },
+      {
+        "id": "skill7",
+        "name": "Стальная воля",
+        "x": 240,
+        "y": -58,
+        "effect": "armor",
+        "value": 6,
+        "cost": 2
+      },
+      {
+        "id": "skill8",
+        "name": "Тяжёлый клинок",
+        "x": 240,
+        "y": 58,
+        "effect": "damage",
+        "value": 2,
+        "cost": 2
+      },
+      {
+        "id": "skill9",
+        "name": "Финт",
+        "x": -155,
+        "y": 242,
+        "effect": "dodge",
+        "value": 6,
+        "cost": 1
+      },
+      {
+        "id": "skill10",
+        "name": "Грязный бой",
+        "x": 20,
+        "y": 242,
+        "effect": "crit",
+        "value": 6,
+        "cost": 1
+      },
+      {
+        "id": "skill11",
+        "name": "Рваная рана",
+        "x": 240,
+        "y": 184,
+        "effect": "fury",
+        "value": 2,
+        "cost": 2
+      },
+      {
+        "id": "skill12",
+        "name": "Выпад",
+        "x": 240,
+        "y": 300,
+        "effect": "haste",
+        "value": 14,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ],
+      [
+        "skill2",
+        "skill3"
+      ],
+      [
+        "skill2",
+        "skill4"
+      ],
+      [
+        "root",
+        "skill5"
+      ],
+      [
+        "skill5",
+        "skill6"
+      ],
+      [
+        "skill6",
+        "skill7"
+      ],
+      [
+        "skill6",
+        "skill8"
+      ],
+      [
+        "root",
+        "skill9"
+      ],
+      [
+        "skill9",
+        "skill10"
+      ],
+      [
+        "skill10",
+        "skill11"
+      ],
+      [
+        "skill10",
+        "skill12"
+      ]
+    ]
+  },
+  "bandit": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Бандит",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "royalGuard": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Королевская гвардия",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "militia": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Народное ополчение",
+        "x": -410,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Первый доброволец",
+        "x": -245,
+        "y": 0,
+        "effect": "recruit",
+        "value": 2,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Марш",
+        "x": -93,
+        "y": -112,
+        "effect": "speed",
+        "value": 12,
+        "cost": 1
+      },
+      {
+        "id": "skill3",
+        "name": "Длинные пики",
+        "x": 66,
+        "y": -174,
+        "effect": "pikes",
+        "value": 55,
+        "cost": 1
+      },
+      {
+        "id": "skill4",
+        "name": "Подкрепление",
+        "x": 232,
+        "y": -112,
+        "effect": "reinforce",
+        "value": 1,
+        "cost": 2
+      },
+      {
+        "id": "skill5",
+        "name": "Стойкость",
+        "x": -93,
+        "y": 112,
+        "effect": "health",
+        "value": 16,
+        "cost": 1
+      },
+      {
+        "id": "skill6",
+        "name": "Сомкнуть щиты",
+        "x": 66,
+        "y": 174,
+        "effect": "guard",
+        "value": 25,
+        "cost": 1
+      },
+      {
+        "id": "skill7",
+        "name": "Муштра",
+        "x": 232,
+        "y": 112,
+        "effect": "drill",
+        "value": 2,
+        "cost": 2
+      },
+      {
+        "id": "skill8",
+        "name": "Копейный строй",
+        "x": 396,
+        "y": 0,
+        "effect": "ranks",
+        "value": 7,
+        "cost": 2
+      },
+      {
+        "id": "skill9",
+        "name": "Боевой клич",
+        "x": -245,
+        "y": -222,
+        "effect": "haste",
+        "value": 12,
+        "cost": 2
+      },
+      {
+        "id": "skill10",
+        "name": "Кольчуги",
+        "x": -245,
+        "y": 222,
+        "effect": "armor",
+        "value": 6,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ],
+      [
+        "skill2",
+        "skill3"
+      ],
+      [
+        "skill3",
+        "skill4"
+      ],
+      [
+        "skill1",
+        "skill5"
+      ],
+      [
+        "skill5",
+        "skill6"
+      ],
+      [
+        "skill6",
+        "skill7"
+      ],
+      [
+        "skill4",
+        "skill8"
+      ],
+      [
+        "skill7",
+        "skill8"
+      ],
+      [
+        "skill2",
+        "skill9"
+      ],
+      [
+        "skill5",
+        "skill10"
+      ]
+    ]
+  },
+  "darkMage": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Некромантия",
+        "x": -320,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Пепел храма",
+        "x": -190,
+        "y": -121,
+        "effect": "fury",
+        "value": 2,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Отречение",
+        "x": -55,
+        "y": -121,
+        "effect": "damage",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "skill3",
+        "name": "Сломанный обет",
+        "x": 80,
+        "y": -121,
+        "effect": "crit",
+        "value": 7,
+        "cost": 2
+      },
+      {
+        "id": "skill4",
+        "name": "Гнев мёртвых",
+        "x": 215,
+        "y": -121,
+        "effect": "haste",
+        "value": 12,
+        "cost": 2
+      },
+      {
+        "id": "skill5",
+        "name": "Скверна",
+        "x": 350,
+        "y": -121,
+        "effect": "fury",
+        "value": 3,
+        "cost": 2
+      },
+      {
+        "id": "skill6",
+        "name": "Дань бездне",
+        "x": 485,
+        "y": -121,
+        "effect": "damage",
+        "value": 2,
+        "cost": 2
+      },
+      {
+        "id": "skill7",
+        "name": "Запас сил",
+        "x": -190,
+        "y": 121,
+        "effect": "health",
+        "value": 14,
+        "cost": 1
+      },
+      {
+        "id": "skill8",
+        "name": "Шёпот душ",
+        "x": -55,
+        "y": 121,
+        "effect": "leech",
+        "value": 1,
+        "cost": 1,
+        "unlocks": [
+          "necromancer"
+        ]
+      },
+      {
+        "id": "skill9",
+        "name": "Костяной щит",
+        "x": 80,
+        "y": 121,
+        "effect": "armor",
+        "value": 5,
+        "cost": 2
+      },
+      {
+        "id": "skill10",
+        "name": "Тихий омут",
+        "x": 215,
+        "y": 121,
+        "effect": "haste",
+        "value": 10,
+        "cost": 2
+      },
+      {
+        "id": "skill11",
+        "name": "Долгая жизнь",
+        "x": 350,
+        "y": 121,
+        "effect": "health",
+        "value": 22,
+        "cost": 2
+      },
+      {
+        "id": "skill12",
+        "name": "Второе сердце",
+        "x": 485,
+        "y": 121,
+        "effect": "leech",
+        "value": 1,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ],
+      [
+        "skill2",
+        "skill3"
+      ],
+      [
+        "skill3",
+        "skill4"
+      ],
+      [
+        "skill4",
+        "skill5"
+      ],
+      [
+        "skill5",
+        "skill6"
+      ],
+      [
+        "root",
+        "skill7"
+      ],
+      [
+        "skill7",
+        "skill8"
+      ],
+      [
+        "skill8",
+        "skill9"
+      ],
+      [
+        "skill9",
+        "skill10"
+      ],
+      [
+        "skill10",
+        "skill11"
+      ],
+      [
+        "skill11",
+        "skill12"
+      ]
+    ]
+  },
+  "brokenCross": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Разрушенный крест",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "necromancer": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Некромант",
+        "x": -410,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Призыв духа",
+        "x": -245,
+        "y": 0,
+        "effect": "spirit",
+        "value": 2,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Долгий обряд",
+        "x": -93,
+        "y": -112,
+        "effect": "tether",
+        "value": 8,
+        "cost": 1
+      },
+      {
+        "id": "skill3",
+        "name": "Танец мёртвых",
+        "x": 66,
+        "y": -174,
+        "effect": "haste",
+        "value": 10,
+        "cost": 1
+      },
+      {
+        "id": "skill4",
+        "name": "Свита",
+        "x": 232,
+        "y": -112,
+        "effect": "host",
+        "value": 2,
+        "cost": 2
+      },
+      {
+        "id": "skill5",
+        "name": "Костяная броня",
+        "x": -93,
+        "y": 112,
+        "effect": "armor",
+        "value": 5,
+        "cost": 1
+      },
+      {
+        "id": "skill6",
+        "name": "Последний дар",
+        "x": 66,
+        "y": 174,
+        "effect": "farewell",
+        "value": 2,
+        "cost": 1
+      },
+      {
+        "id": "skill7",
+        "name": "Холод могил",
+        "x": 232,
+        "y": 112,
+        "effect": "soulStrike",
+        "value": 2,
+        "cost": 2
+      },
+      {
+        "id": "skill8",
+        "name": "Жатва душ",
+        "x": 396,
+        "y": 0,
+        "effect": "souls",
+        "value": 5,
+        "cost": 2
+      },
+      {
+        "id": "skill9",
+        "name": "Похищение сил",
+        "x": -245,
+        "y": -222,
+        "effect": "leech",
+        "value": 1,
+        "cost": 2
+      },
+      {
+        "id": "skill10",
+        "name": "Филактерия",
+        "x": -245,
+        "y": 222,
+        "effect": "health",
+        "value": 24,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ],
+      [
+        "skill2",
+        "skill3"
+      ],
+      [
+        "skill3",
+        "skill4"
+      ],
+      [
+        "skill1",
+        "skill5"
+      ],
+      [
+        "skill5",
+        "skill6"
+      ],
+      [
+        "skill6",
+        "skill7"
+      ],
+      [
+        "skill4",
+        "skill8"
+      ],
+      [
+        "skill7",
+        "skill8"
+      ],
+      [
+        "skill2",
+        "skill9"
+      ],
+      [
+        "skill5",
+        "skill10"
+      ]
+    ]
+  }
+}

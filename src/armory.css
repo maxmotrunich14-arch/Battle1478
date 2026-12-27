@@ -1,0 +1,60 @@
+#armory{width:min(880px,96vw);height:min(740px,94dvh);padding:0;overflow:hidden;text-align:left;font:15px/1.45 system-ui;background:#101724}
+#armory[open]{display:grid;grid-template: auto auto minmax(0,1fr)/32% 1fr}
+#armory header,#armory nav{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:12px 20px;background:linear-gradient(#202a3b,#121a28)}
+#armory nav{padding-top:0;border-bottom:1px solid #806748;background:#121a28}
+#armory h2,#kit-details h3{font:bold 26px Georgia;margin:0;color:#ffe4a6}
+#armory button,#practice-kit{width:auto;margin:0;padding:9px 14px;font:600 14px system-ui;border:1px solid #806748;box-shadow:none;border-radius:4px}
+#armory #kit-close{margin-left:auto}
+#armory nav button{flex:1}
+#armory [aria-pressed=true],#armory #kit-equip,#armory #kit-unit-edit{background:linear-gradient(#783338,#512331);border-color:#e3af68;color:#ffe2a4}
+#armory button:hover{filter:brightness(1.25);border-color:#ffdc91}
+#kit-list,#kit-details{overflow:auto;scrollbar-width:thin;scrollbar-color:#8b724c #101724;min-width:0}
+#kit-list{background:#0b111d;border-right:1px solid #725f45;padding:8px}
+#kit-list h3{font:600 12px system-ui;text-transform:uppercase;letter-spacing:1px;color:#c2ac86;margin:12px 8px 6px}
+#armory #kit-list button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border-color:transparent;padding:5px 8px;min-height:44px}
+#armory #kit-list button:hover{background:#1c293d}
+#armory #kit-list button[aria-pressed=true]{background:#322938;border-color:#c69756}
+#kit-list b{margin-left:auto;color:#99f2b3}
+#kit-list :is(svg,canvas){width:34px;height:34px;flex:none}
+#armory canvas{cursor:inherit;touch-action:auto;image-rendering:pixelated}
+#kit-details{padding:24px;background:radial-gradient(ellipse at top left,#23314a,transparent 70%)}
+.kit-head,.kit-actions{display:flex;align-items:center;gap:16px}
+.kit-head :is(canvas,svg){width:108px;height:108px;flex:none;background:#0a111c99;border:1px solid #92754b;border-radius:8px}
+.kit-head svg{padding:16px}
+.kit-head small{display:inline-block;margin-bottom:8px}
+#kit-details p{color:#e1d8ca}
+#kit-details .kit-note{font-size:13px;color:#b7c2d4}
+#kit-details dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 20px}
+#kit-details dl div{display:flex;justify-content:space-between;gap:5px;padding:8px 0;border-bottom:1px solid #384150}
+#kit-details dd{margin:0;color:#ffd687;font-weight:bold}
+#kit-details select{background:#101724;color:#ffde9d;padding:4px 14px;border:1px solid #95784c}
+.kit-actions{flex-wrap:wrap;gap:8px}
+#armory .kit-actions button{flex:auto}
+#practice-kit{background:#532731;color:#ffe5ae}
+#weapon-tags{margin:16px 0 0;padding:8px 12px 14px;border:1px solid #806748;color:#ffdf9e}
+#weapon-tags strong{display:block;font:600 13px system-ui;margin-top:10px}
+.weapon-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+#tag-options .weapon-tags{margin-top:5px}
+.weapon-tags [data-tag]{--tag:#f2cc91}
+.weapon-tags [data-tag=ranged],.weapon-tags [data-tag=healing]{--tag:#86e6b9}
+.weapon-tags [data-tag=magic],.weapon-tags [data-tag=dark]{--tag:#d6a8ff}
+.weapon-tags [data-tag=fire]{--tag:#ff9970}
+.weapon-tags [data-tag=ice],.weapon-tags [data-tag=projectile]{--tag:#8edfff}
+.weapon-tags [data-tag=poison]{--tag:#c4e681}
+.weapon-tags span,#weapon-editor .weapon-tags button{width:auto;margin:0;padding:4px 8px;font:600 12px/1.35 system-ui;color:var(--tag);border:1px solid color-mix(in srgb,var(--tag) 48%,transparent);background:color-mix(in srgb,var(--tag) 9%,#101724);border-radius:6px;box-shadow:none}
+#weapon-editor .weapon-tags button[aria-pressed=false]{color:#bac2cf;background:#0e1420;border-color:#435064}
+#weapon-editor .weapon-tags button[aria-pressed=true]:before{content:'✓ '}
+#weapon-editor .weapon-tags button:hover{border-color:var(--tag)}
+@media(max-width:1000px){#practice:not([hidden]){top:90px;gap:8px;flex-wrap:wrap;width:max-content;max-width:95vw;justify-content:center}}
+@media(max-width:680px){
+  #armory[open]{grid-template:auto auto auto minmax(0,1fr)/100%}
+  #armory header,#armory nav{padding:6px}
+  #armory h2,#kit-details h3{font-size:19px}
+  #kit-list{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #806748}
+  #kit-list h3{display:none}
+  #armory #kit-list button{width:136px;flex:none;font-size:12px;gap:4px}
+  #kit-details{padding:12px;font-size:13px}
+  .kit-head :is(canvas,svg){width:72px;height:72px}
+  #kit-details dl{gap:0 9px}
+  #kit-details dl div{flex-direction:column;gap:0}
+}

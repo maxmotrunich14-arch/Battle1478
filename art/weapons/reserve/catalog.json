@@ -1,0 +1,1146 @@
+{
+  "spear01": {
+    "name": "Пика стража",
+    "sprite": "spear01.png",
+    "color": "#82d7ff",
+    "damage": [
+      3,
+      5
+    ],
+    "duration": 0.6,
+    "reach": 210,
+    "tags": [
+      "melee",
+      "physical",
+      "piercing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "line",
+      "visual": "spear",
+      "width": 12
+    }
+  },
+  "spear02": {
+    "name": "Костяной трезубец",
+    "sprite": "spear02.png",
+    "color": "#ecd29e",
+    "damage": [
+      3,
+      6
+    ],
+    "duration": 0.65,
+    "reach": 218,
+    "tags": [
+      "melee",
+      "physical",
+      "piercing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "line",
+      "visual": "spear",
+      "width": 13
+    }
+  },
+  "spear03": {
+    "name": "Багряный гарпун",
+    "sprite": "spear03.png",
+    "color": "#ff5162",
+    "damage": [
+      4,
+      7
+    ],
+    "duration": 0.7,
+    "reach": 226,
+    "tags": [
+      "melee",
+      "physical",
+      "piercing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "line",
+      "visual": "spear",
+      "width": 14
+    }
+  },
+  "spear04": {
+    "name": "Глефа ветра",
+    "sprite": "spear04.png",
+    "color": "#69f7ab",
+    "damage": [
+      4,
+      8
+    ],
+    "duration": 0.75,
+    "reach": 234,
+    "tags": [
+      "melee",
+      "physical",
+      "piercing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "line",
+      "visual": "spear",
+      "width": 15
+    }
+  },
+  "spear05": {
+    "name": "Солнечное копьё",
+    "sprite": "spear05.png",
+    "color": "#ffda65",
+    "damage": [
+      5,
+      9
+    ],
+    "duration": 0.8,
+    "reach": 242,
+    "tags": [
+      "melee",
+      "physical",
+      "piercing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "line",
+      "visual": "spear",
+      "width": 16
+    }
+  },
+  "spear06": {
+    "name": "Лунная вилка",
+    "sprite": "spear06.png",
+    "color": "#d78aff",
+    "damage": [
+      5,
+      10
+    ],
+    "duration": 0.85,
+    "reach": 250,
+    "tags": [
+      "melee",
+      "physical",
+      "piercing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "line",
+      "visual": "spear",
+      "width": 17
+    }
+  },
+  "spear07": {
+    "name": "Крыло дракона",
+    "sprite": "spear07.png",
+    "color": "#ff8a39",
+    "damage": [
+      6,
+      11
+    ],
+    "duration": 0.9,
+    "reach": 258,
+    "tags": [
+      "melee",
+      "physical",
+      "piercing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "line",
+      "visual": "spear",
+      "width": 18
+    }
+  },
+  "spear08": {
+    "name": "Острога глубин",
+    "sprite": "spear08.png",
+    "color": "#36f3ea",
+    "damage": [
+      6,
+      12
+    ],
+    "duration": 0.95,
+    "reach": 266,
+    "tags": [
+      "melee",
+      "physical",
+      "piercing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "line",
+      "visual": "spear",
+      "width": 19
+    }
+  },
+  "bow01": {
+    "name": "Лук дозорного",
+    "sprite": "bow01.png",
+    "color": "#82d7ff",
+    "damage": [
+      3,
+      5
+    ],
+    "duration": 1.4,
+    "reach": 740,
+    "tags": [
+      "ranged",
+      "physical",
+      "projectile"
+    ],
+    "attack": {
+      "mode": "projectile",
+      "shape": "projectile",
+      "visual": "bow",
+      "projectile": {
+        "visual": "arrow",
+        "speed": 740,
+        "pierce": 1,
+        "minCharge": 0.5,
+        "spread": 0.25,
+        "fullChargeSpread": 0.25
+      }
+    }
+  },
+  "bow02": {
+    "name": "Тисовый лук",
+    "sprite": "bow02.png",
+    "color": "#ecd29e",
+    "damage": [
+      3,
+      6
+    ],
+    "duration": 1.45,
+    "reach": 748,
+    "tags": [
+      "ranged",
+      "physical",
+      "projectile"
+    ],
+    "attack": {
+      "mode": "projectile",
+      "shape": "projectile",
+      "visual": "bow",
+      "projectile": {
+        "visual": "arrow",
+        "speed": 780,
+        "pierce": 1,
+        "minCharge": 0.5,
+        "spread": 0.23,
+        "fullChargeSpread": 0.25
+      }
+    }
+  },
+  "bow03": {
+    "name": "Рога охоты",
+    "sprite": "bow03.png",
+    "color": "#ff5162",
+    "damage": [
+      4,
+      7
+    ],
+    "duration": 1.5,
+    "reach": 756,
+    "tags": [
+      "ranged",
+      "physical",
+      "projectile"
+    ],
+    "attack": {
+      "mode": "projectile",
+      "shape": "projectile",
+      "visual": "bow",
+      "projectile": {
+        "visual": "arrow",
+        "speed": 820,
+        "pierce": 1,
+        "minCharge": 0.5,
+        "spread": 0.21,
+        "fullChargeSpread": 0.25
+      }
+    }
+  },
+  "bow04": {
+    "name": "Лук следопыта",
+    "sprite": "bow04.png",
+    "color": "#69f7ab",
+    "damage": [
+      4,
+      8
+    ],
+    "duration": 1.55,
+    "reach": 764,
+    "tags": [
+      "ranged",
+      "physical",
+      "projectile"
+    ],
+    "attack": {
+      "mode": "projectile",
+      "shape": "projectile",
+      "visual": "bow",
+      "projectile": {
+        "visual": "arrow",
+        "speed": 860,
+        "pierce": 2,
+        "minCharge": 0.5,
+        "spread": 0.19,
+        "fullChargeSpread": 0.25
+      }
+    }
+  },
+  "bow05": {
+    "name": "Золотая дуга",
+    "sprite": "bow05.png",
+    "color": "#ffda65",
+    "damage": [
+      5,
+      9
+    ],
+    "duration": 1.6,
+    "reach": 772,
+    "tags": [
+      "ranged",
+      "physical",
+      "projectile"
+    ],
+    "attack": {
+      "mode": "projectile",
+      "shape": "projectile",
+      "visual": "bow",
+      "projectile": {
+        "visual": "arrow",
+        "speed": 900,
+        "pierce": 2,
+        "minCharge": 0.5,
+        "spread": 0.16999999999999998,
+        "fullChargeSpread": 0.25
+      }
+    }
+  },
+  "bow06": {
+    "name": "Лук затмения",
+    "sprite": "bow06.png",
+    "color": "#d78aff",
+    "damage": [
+      5,
+      10
+    ],
+    "duration": 1.65,
+    "reach": 780,
+    "tags": [
+      "ranged",
+      "physical",
+      "projectile"
+    ],
+    "attack": {
+      "mode": "projectile",
+      "shape": "projectile",
+      "visual": "bow",
+      "projectile": {
+        "visual": "arrow",
+        "speed": 940,
+        "pierce": 2,
+        "minCharge": 0.5,
+        "spread": 0.15,
+        "fullChargeSpread": 0.25
+      }
+    }
+  },
+  "bow07": {
+    "name": "Пламенный изгиб",
+    "sprite": "bow07.png",
+    "color": "#ff8a39",
+    "damage": [
+      6,
+      11
+    ],
+    "duration": 1.7,
+    "reach": 788,
+    "tags": [
+      "ranged",
+      "physical",
+      "projectile"
+    ],
+    "attack": {
+      "mode": "projectile",
+      "shape": "projectile",
+      "visual": "bow",
+      "projectile": {
+        "visual": "arrow",
+        "speed": 980,
+        "pierce": 3,
+        "minCharge": 0.5,
+        "spread": 0.13,
+        "fullChargeSpread": 0.25
+      }
+    }
+  },
+  "bow08": {
+    "name": "Морской лук",
+    "sprite": "bow08.png",
+    "color": "#36f3ea",
+    "damage": [
+      6,
+      12
+    ],
+    "duration": 1.75,
+    "reach": 796,
+    "tags": [
+      "ranged",
+      "physical",
+      "projectile"
+    ],
+    "attack": {
+      "mode": "projectile",
+      "shape": "projectile",
+      "visual": "bow",
+      "projectile": {
+        "visual": "arrow",
+        "speed": 1020,
+        "pierce": 3,
+        "minCharge": 0.5,
+        "spread": 0.10999999999999999,
+        "fullChargeSpread": 0.25
+      }
+    }
+  },
+  "staff01": {
+    "name": "Жезл льда",
+    "sprite": "staff01.png",
+    "color": "#82d7ff",
+    "damage": [
+      3,
+      5
+    ],
+    "duration": 1.2,
+    "reach": 260,
+    "tags": [
+      "magic",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura"
+    }
+  },
+  "staff02": {
+    "name": "Посох друида",
+    "sprite": "staff02.png",
+    "color": "#ecd29e",
+    "damage": [
+      3,
+      6
+    ],
+    "duration": 1.25,
+    "reach": 268,
+    "tags": [
+      "magic",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura"
+    }
+  },
+  "staff03": {
+    "name": "Око бездны",
+    "sprite": "staff03.png",
+    "color": "#ff5162",
+    "damage": [
+      4,
+      7
+    ],
+    "duration": 1.3,
+    "reach": 276,
+    "tags": [
+      "magic",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura"
+    }
+  },
+  "staff04": {
+    "name": "Посох змея",
+    "sprite": "staff04.png",
+    "color": "#69f7ab",
+    "damage": [
+      4,
+      8
+    ],
+    "duration": 1.35,
+    "reach": 284,
+    "tags": [
+      "magic",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura"
+    }
+  },
+  "staff05": {
+    "name": "Скипетр зари",
+    "sprite": "staff05.png",
+    "color": "#ffda65",
+    "damage": [
+      5,
+      9
+    ],
+    "duration": 1.4,
+    "reach": 292,
+    "tags": [
+      "magic",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura"
+    }
+  },
+  "staff06": {
+    "name": "Лунный посох",
+    "sprite": "staff06.png",
+    "color": "#d78aff",
+    "damage": [
+      5,
+      10
+    ],
+    "duration": 1.45,
+    "reach": 300,
+    "tags": [
+      "magic",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura"
+    }
+  },
+  "staff07": {
+    "name": "Факел мага",
+    "sprite": "staff07.png",
+    "color": "#ff8a39",
+    "damage": [
+      6,
+      11
+    ],
+    "duration": 1.5,
+    "reach": 308,
+    "tags": [
+      "magic",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura"
+    }
+  },
+  "staff08": {
+    "name": "Жезл прилива",
+    "sprite": "staff08.png",
+    "color": "#36f3ea",
+    "damage": [
+      6,
+      12
+    ],
+    "duration": 1.55,
+    "reach": 316,
+    "tags": [
+      "magic",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura"
+    }
+  },
+  "book01": {
+    "name": "Кодекс зимы",
+    "sprite": "book01.png",
+    "color": "#82d7ff",
+    "damage": [
+      3,
+      5
+    ],
+    "duration": 1.6,
+    "reach": 200,
+    "tags": [
+      "magic",
+      "area",
+      "healing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura",
+      "effects": [
+        {
+          "type": "heal",
+          "perTarget": 1,
+          "maxTotal": 2
+        }
+      ]
+    }
+  },
+  "book02": {
+    "name": "Книга духов",
+    "sprite": "book02.png",
+    "color": "#ecd29e",
+    "damage": [
+      3,
+      6
+    ],
+    "duration": 1.65,
+    "reach": 208,
+    "tags": [
+      "magic",
+      "area",
+      "healing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura",
+      "effects": [
+        {
+          "type": "heal",
+          "perTarget": 1,
+          "maxTotal": 2
+        }
+      ]
+    }
+  },
+  "book03": {
+    "name": "Кровавый договор",
+    "sprite": "book03.png",
+    "color": "#ff5162",
+    "damage": [
+      4,
+      7
+    ],
+    "duration": 1.7,
+    "reach": 216,
+    "tags": [
+      "magic",
+      "area",
+      "healing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura",
+      "effects": [
+        {
+          "type": "heal",
+          "perTarget": 1,
+          "maxTotal": 3
+        }
+      ]
+    }
+  },
+  "book04": {
+    "name": "Травник",
+    "sprite": "book04.png",
+    "color": "#69f7ab",
+    "damage": [
+      4,
+      8
+    ],
+    "duration": 1.75,
+    "reach": 224,
+    "tags": [
+      "magic",
+      "area",
+      "healing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura",
+      "effects": [
+        {
+          "type": "heal",
+          "perTarget": 1,
+          "maxTotal": 3
+        }
+      ]
+    }
+  },
+  "book05": {
+    "name": "Псалтырь света",
+    "sprite": "book05.png",
+    "color": "#ffda65",
+    "damage": [
+      5,
+      9
+    ],
+    "duration": 1.8,
+    "reach": 232,
+    "tags": [
+      "magic",
+      "area",
+      "healing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura",
+      "effects": [
+        {
+          "type": "heal",
+          "perTarget": 1,
+          "maxTotal": 4
+        }
+      ]
+    }
+  },
+  "book06": {
+    "name": "Гримуар ночи",
+    "sprite": "book06.png",
+    "color": "#d78aff",
+    "damage": [
+      5,
+      10
+    ],
+    "duration": 1.85,
+    "reach": 240,
+    "tags": [
+      "magic",
+      "area",
+      "healing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura",
+      "effects": [
+        {
+          "type": "heal",
+          "perTarget": 1,
+          "maxTotal": 4
+        }
+      ]
+    }
+  },
+  "book07": {
+    "name": "Книга пепла",
+    "sprite": "book07.png",
+    "color": "#ff8a39",
+    "damage": [
+      6,
+      11
+    ],
+    "duration": 1.9,
+    "reach": 248,
+    "tags": [
+      "magic",
+      "area",
+      "healing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura",
+      "effects": [
+        {
+          "type": "heal",
+          "perTarget": 1,
+          "maxTotal": 5
+        }
+      ]
+    }
+  },
+  "book08": {
+    "name": "Атлас звёзд",
+    "sprite": "book08.png",
+    "color": "#36f3ea",
+    "damage": [
+      6,
+      12
+    ],
+    "duration": 1.95,
+    "reach": 256,
+    "tags": [
+      "magic",
+      "area",
+      "healing"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "circle",
+      "visual": "aura",
+      "effects": [
+        {
+          "type": "heal",
+          "perTarget": 1,
+          "maxTotal": 5
+        }
+      ]
+    }
+  },
+  "sword01": {
+    "name": "Иней",
+    "sprite": "sword01.png",
+    "color": "#82d7ff",
+    "damage": [
+      3,
+      5
+    ],
+    "duration": 0.45,
+    "reach": 115,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 0.7
+    }
+  },
+  "sword02": {
+    "name": "Костяной тесак",
+    "sprite": "sword02.png",
+    "color": "#ecd29e",
+    "damage": [
+      3,
+      6
+    ],
+    "duration": 0.5,
+    "reach": 123,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 0.7899999999999999
+    }
+  },
+  "sword03": {
+    "name": "Клык вампира",
+    "sprite": "sword03.png",
+    "color": "#ff5162",
+    "damage": [
+      4,
+      7
+    ],
+    "duration": 0.55,
+    "reach": 131,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 0.8799999999999999
+    }
+  },
+  "sword04": {
+    "name": "Изумрудная сабля",
+    "sprite": "sword04.png",
+    "color": "#69f7ab",
+    "damage": [
+      4,
+      8
+    ],
+    "duration": 0.6,
+    "reach": 139,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 0.97
+    }
+  },
+  "sword05": {
+    "name": "Клинок короны",
+    "sprite": "sword05.png",
+    "color": "#ffda65",
+    "damage": [
+      5,
+      9
+    ],
+    "duration": 0.65,
+    "reach": 147,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 1.06
+    }
+  },
+  "sword06": {
+    "name": "Ночной стилет",
+    "sprite": "sword06.png",
+    "color": "#d78aff",
+    "damage": [
+      5,
+      10
+    ],
+    "duration": 0.7,
+    "reach": 155,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 1.15
+    }
+  },
+  "sword07": {
+    "name": "Меч вулкана",
+    "sprite": "sword07.png",
+    "color": "#ff8a39",
+    "damage": [
+      6,
+      11
+    ],
+    "duration": 0.75,
+    "reach": 163,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 1.24
+    }
+  },
+  "sword08": {
+    "name": "Рапира бурь",
+    "sprite": "sword08.png",
+    "color": "#36f3ea",
+    "damage": [
+      6,
+      12
+    ],
+    "duration": 0.8,
+    "reach": 171,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 1.33
+    }
+  },
+  "axe01": {
+    "name": "Северный топор",
+    "sprite": "axe01.png",
+    "color": "#82d7ff",
+    "damage": [
+      3,
+      5
+    ],
+    "duration": 0.8,
+    "reach": 140,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 0.7
+    }
+  },
+  "axe02": {
+    "name": "Молот предков",
+    "sprite": "axe02.png",
+    "color": "#ecd29e",
+    "damage": [
+      3,
+      6
+    ],
+    "duration": 0.85,
+    "reach": 148,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 0.7899999999999999
+    }
+  },
+  "axe03": {
+    "name": "Секира палача",
+    "sprite": "axe03.png",
+    "color": "#ff5162",
+    "damage": [
+      4,
+      7
+    ],
+    "duration": 0.9,
+    "reach": 156,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 0.8799999999999999
+    }
+  },
+  "axe04": {
+    "name": "Серп лесника",
+    "sprite": "axe04.png",
+    "color": "#69f7ab",
+    "damage": [
+      4,
+      8
+    ],
+    "duration": 0.95,
+    "reach": 164,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 0.97
+    }
+  },
+  "axe05": {
+    "name": "Клевец солнца",
+    "sprite": "axe05.png",
+    "color": "#ffda65",
+    "damage": [
+      5,
+      9
+    ],
+    "duration": 1.0,
+    "reach": 172,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 1.06
+    }
+  },
+  "axe06": {
+    "name": "Коса теней",
+    "sprite": "axe06.png",
+    "color": "#d78aff",
+    "damage": [
+      5,
+      10
+    ],
+    "duration": 1.05,
+    "reach": 180,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 1.15
+    }
+  },
+  "axe07": {
+    "name": "Кузнечный молот",
+    "sprite": "axe07.png",
+    "color": "#ff8a39",
+    "damage": [
+      6,
+      11
+    ],
+    "duration": 1.1,
+    "reach": 188,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 1.24
+    }
+  },
+  "axe08": {
+    "name": "Якорь глубин",
+    "sprite": "axe08.png",
+    "color": "#36f3ea",
+    "damage": [
+      6,
+      12
+    ],
+    "duration": 1.15,
+    "reach": 196,
+    "tags": [
+      "melee",
+      "physical",
+      "area"
+    ],
+    "attack": {
+      "mode": "melee",
+      "shape": "cone",
+      "visual": "sword",
+      "halfAngle": 1.33
+    }
+  }
+}
