@@ -4,6 +4,7 @@ import {createTalents} from './progression/editor.js';
 import {createUpgradeWheel} from './upgrades.js';
 import {buildArena,drawGates,drawFires,worldScale} from './arena.js';
 import {drawPlayer,player} from './player.js';
+import {playerHitbox} from './units/hitbox.js';
 import {storage} from './settings.js';
 import {advance,reconcile} from './networkMovement.js';
 import {drawBow,drawBowCharge} from './weapons/visuals/bow.js';
@@ -478,6 +479,18 @@ function frame(now){
       c.restore();
     }
   }
+  c.save();
+  const {halfWidth,halfHeight,offsetY}=playerHitbox;
+  c.fillStyle='#ff304033';
+  c.strokeStyle='#ff4055';
+  c.lineWidth=2/scale;
+  for(const p of actors.values()){
+    c.beginPath();
+    c.rect(p.x-halfWidth,p.y+offsetY-halfHeight,2*halfWidth,2*halfHeight);
+    c.fill();
+    c.stroke();
+  }
+  c.restore();
   for(const a of room?.arrows?.values()??[]){
     const tip=arrowTip(a,now);
     drawArrow(c,{angle:a.angle,x:tip.x-22*a.nx,y:tip.y+8-22*a.ny});
