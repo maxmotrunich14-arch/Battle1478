@@ -9,6 +9,18 @@ function getArrowTexture(){
   return arrowTexture;
 }
 
+export function drawBowCharge(c,player,progress,minimum){
+  const x=player.x-25,y=player.y-62,width=50,height=7;
+  c.save();
+  c.fillStyle='#111625e8';c.fillRect(x,y,width,height);
+  c.fillStyle='#f5d49a';c.fillRect(x,y,width,1);
+  c.fillStyle=progress>.92?'#8affdb':'#75d8d7';
+  c.fillRect(x+2,y+2,(width-4)*progress,height-4);
+  c.fillStyle='#ffeab8';c.fillRect(x+width*minimum,y-2,2,height+4);
+  c.fillStyle='#f5d49a';c.fillRect(x+width-1,y,1,height);
+  c.restore();
+}
+
 export function drawBow(c,item,p){
   const active=p!=null;
   const grip=active?43:32,pull=grip-19-39*(p??0);

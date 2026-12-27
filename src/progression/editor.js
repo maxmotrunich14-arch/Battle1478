@@ -13,7 +13,7 @@ const $=id=>document.getElementById(id);
 const dialog=$('talents'),map=$('talent-map'),world=$('talent-world'),nodes=$('talent-nodes');
 const panel=$('talent-info'),message=$('talent-message');
 const tools=$('talent-tools');
-const canEdit=import.meta.env.MODE!=='player';
+const canEdit=!!tools&&import.meta.env.MODE!=='player';
 const labels={learned:'Изучено',ready:'Можно изучить',later:'Позже'};
 const note=text=>{message.textContent=text};
 const caps={armor:'Предел снижения урона — 80%.',haste:'Предел бонуса — 300%.',speed:'Максимальная скорость — 600.',
@@ -39,7 +39,7 @@ function branchOptions(select,include=()=>true){
   }
 }
 
-export function createTalents(hero){
+export function createTalents(hero,requestLearn){
   let saved=loadBook(source);
   if(canEdit&&!local){
     try{const raw=localStorage.getItem(storageKey);if(raw)saved=loadBook(JSON.parse(raw))}catch{}
@@ -168,6 +168,11 @@ export function createTalents(hero){
       const learn=panel.querySelector('button');
       learn.hidden=learn.disabled=state!=='ready';
       learn.onclick=()=>{
+        if(requestLearn){
+          learn.disabled=true;
+          requestLearn(branch,n.id);
+          return;
+        }
         if(!run.learn(n.id))return;
         render();
         if(n.unlocks?.length)note('★ Открыто: '+n.unlocks.map(id=>paths.get(id).name).join(', '));
@@ -298,7 +303,7 @@ export function createTalents(hero){
   }
   $('talent-close').onclick=close;
   dialog.oncancel=e=>{e.preventDefault();close()};
-  dialog.onkeydown=e=>{if(!editing&&e.code==='KeyE'&&!e.repeat){e.preventDefault();close()}};
+  dialog.onkeydown=e=>{if(!editing&&e.code==='KeyE'&&!e.repeat){e.preventDefault();e.stopPropagation();close()}};
   if(canEdit){
   $('talent-add').onclick=()=>{
     if(tree.nodes.length>=300){note('Достигнут предел: 300 узлов.');return}
@@ -405,6 +410,10 @@ export function createTalents(hero){
   };
   }
   return {
+    sync(data,error){
+      run.syncStudies(data);
+      if(dialog.open){render();note(error||'')}
+    },
     reset(practice){run=createProgress(saved,hero,practice)},
     kill(){run.kill()},
     setUnlimited(enabled){run?.setUnlimited(enabled)},

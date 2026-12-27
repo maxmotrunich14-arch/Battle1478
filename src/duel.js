@@ -1,0 +1,102 @@
+import {arena} from './arena.js';
+import {playerHitbox} from './units/hitbox.js';
+import {attackStats} from './progression/model.js';
+import {items} from './weapons/catalog.js';
+import {createProjectileRuntime} from './weapons/projectileRuntime.js';
+import {weaponHit} from './progression/specialties.js';
+
+export const minimumDraw=items.bow.attack.projectile.minCharge;
+export const drawMs=p=>attackStats(items.bow,p).duration*1000;
+export const drawCharge=(p,start,now)=>start==null?0:Math.max(0,Math.min(1,(now-start)/drawMs(p)));
+const spawns=[[-840,0,0],[840,0,Math.PI],[0,-840,Math.PI/2],[0,840,-Math.PI/2]];
+
+export function spawn(id,name){
+  const [x,y,aim]=spawns[id];
+  return {id,name,x,y,aim,radius:30,facing:x>0?-1:1,hp:100,maxHp:100,
+    speed:186,damageBonus:0,armor:0,crit:0,fury:0,pierce:0,dodgeBonus:0,
+    haste:0,ack:0,dodge:null,dodgeCooldown:0,skills:new Map(),traits:{},
+    skillFlashes:[],burning:new Map(),spirits:[],guards:[],still:0,shieldTime:0};
+}
+
+export function fire(room,p,angle,now,random=Math.random){
+  if(room.result||p.dodge||!p.hp||!Number.isFinite(angle)||now<p.nextShot||p.drawStarted==null)return false;
+  const charge=drawCharge(p,p.drawStarted,now);
+  p.drawStarted=null;
+  if(charge<minimumDraw)return false;
+  p.aim=angle;
+  const bow=attackStats(items.bow,p);
+  const runtime=createProjectileRuntime(p,random);
+  runtime.charge(charge*bow.duration,bow,angle,true);
+  runtime.charge(0,bow,angle,false);
+  const {damage,speed,left,pierce,angle:direction}=runtime.takeProjectile();
+  p.nextShot=now+(runtime.sad?2000:0);
+  room.arrows.push({owner:p.id,x:p.x,y:p.y,angle:direction,charge,damage,speed,left,pierce,hit:[]});
+  return true;
+}
+
+export function beginDraw(p,angle,now){
+  if(!p.hp||p.dodge||now<p.nextShot||p.drawStarted!=null||!Number.isFinite(angle))return false;
+  p.aim=angle;
+  p.drawStarted=now;
+  return true;
+}
+
+export function damage(room,p,amount,attacker,now){
+  if(room.result||p.hp<=0||p.dodge)return false;
+  const guard=p.still>=.6?Math.min(75,p.traits?.guard||0):0;
+  p.hp=Math.max(0,p.hp-Math.max(1,Math.round(amount*(1-(p.armor||0)/100)*
+    (1-guard/100)*(p.shieldTime>0?.5:1))));
+  p.hurtFlash=.24;
+  if(!p.hp){
+    room.result={winner:attacker.id,loser:p.id,text:`${attacker.name} побеждает!`,until:now+4000};
+    attacker.progress?.kill();
+    room.arrows=[];
+  }
+  return p.hp>0;
+}
+
+// Intersect the arrow tip's entire path with each box, nearest hit first.
+function contact(a,dx,dy,p){
+  let near=0,far=1;
+  for(const [start,delta,half] of [
+    [a.x-p.x,dx,playerHitbox.halfWidth],
+    [a.y-p.y-playerHitbox.offsetY,dy,playerHitbox.halfHeight]
+  ]){
+    if(!delta){
+      if(Math.abs(start)>half)return Infinity;
+      continue;
+    }
+    const t1=(-half-start)/delta,t2=(half-start)/delta;
+    near=Math.max(near,Math.min(t1,t2));
+    far=Math.min(far,Math.max(t1,t2));
+    if(near>far)return Infinity;
+  }
+  return near;
+}
+
+export function stepArrows(room,players,dt,now){
+  if(room.result)return;
+  const flying=[];
+  for(const a of room.arrows){
+    const owner=players.find(p=>p.id===a.owner);
+    if(!owner)continue;
+    const distance=Math.min(a.left,a.speed*dt);
+    const dx=Math.cos(a.angle)*distance,dy=Math.sin(a.angle)*distance;
+    const hits=players.filter(p=>p.id!==a.owner&&!a.hit.includes(p.id)&&!p.dodge&&p.hp>0)
+      .map(p=>({p,t:contact(a,dx,dy,p)})).filter(hit=>hit.t<Infinity).sort((u,v)=>u.t-v.t);
+    const targets=players.filter(p=>p!==owner&&p.hp&&!p.dodge);
+    for(const hit of hits){
+      const target=hit.p;
+      a.hit.push(target.id);
+      target.hit=amount=>damage(room,target,amount,owner,now);
+      weaponHit(owner,target,a.damage,a.angle,targets,'bow');
+      if(room.result)return;
+      if(--a.pierce<=0)break;
+    }
+    a.x+=dx;a.y+=dy;
+    a.left-=distance;
+    if(a.pierce<=0||a.left<=0)continue;
+    if(Math.hypot(a.x,a.y)<=arena.radius)flying.push(a);
+  }
+  room.arrows=flying;
+}

@@ -148,6 +148,16 @@ export function createProgress(input,hero,practice=false){
   }
   return {
     get tree(){return tree},get learned(){return learned},get schoolId(){return schoolId},
+    // The online viewer mirrors server purchases without applying bonuses a second time.
+    syncStudies(data){
+      points=data.points;
+      kills=5-data.untilPoint;
+      for(const path of data.branches){
+        const known=studies.get(path.id);
+        known.clear();known.add('root');
+        for(const node of path.nodes)if(node.state==='learned')known.add(node.id);
+      }
+    },
     practice,available,availableCount,status,unlocked,requirement,
     populated(id){return book[id]?.nodes.length>1},
     studied(id){return studies.get(id)?.size>1},

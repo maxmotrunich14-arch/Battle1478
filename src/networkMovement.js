@@ -1,9 +1,17 @@
 import {arena} from './arena.js';
+import {startDodge,stepDodge} from './mobility.js';
 
 // Identical movement rules for prediction, server validation and replay.
-export function advance(body,x,y,ms){
+export function advance(body,x,y,ms,roll=false){
+  if(roll&&!body.dodge)startDodge(body,x,y);
+  if(body.dodge){
+    stepDodge(body,ms/1000);
+    arena.confine(body);
+    return;
+  }
+  body.dodgeCooldown=Math.max(0,(body.dodgeCooldown||0)-ms/1000);
   const norm=Math.max(1,Math.hypot(x,y));
-  const distance=186*ms/1000;
+  const distance=(body.speed||186)*ms/1000;
   body.x+=x/norm*distance;
   body.y+=y/norm*distance;
   if(Math.abs(x/norm)>.05)body.facing=Math.sign(x);
@@ -15,5 +23,7 @@ export function reconcile(body,state,pending){
   body.x=state.x;
   body.y=state.y;
   body.facing=state.facing;
-  for(const command of pending)advance(body,command.x,command.y,command.ms);
+  body.dodge=state.dodge?{...state.dodge}:null;
+  body.dodgeCooldown=state.dodgeCooldown||0;
+  for(const command of pending)advance(body,command.x,command.y,command.ms,command.roll);
 }

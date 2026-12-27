@@ -2,7 +2,6 @@ import { TAU, arena } from './arena.js';
 import { settings } from './settings.js';
 import { sfx } from './audio.js';
 import { createFear } from './fear.js';
-import { playerHitbox } from './units/hitbox.js';
 import playerTextureUrl from '../art/hero/player-texture.png';
 
 const HURT_FADE=.18;
@@ -132,9 +131,8 @@ export function drawPlayer(c,p=player){
     c.restore();
   }
   c.fillStyle='#060e1b99';c.beginPath();c.ellipse(0,28,24,8,0,0,TAU);c.fill();
-  const step=playerStep(p);
+  const step=p.dodge?0:playerStep(p);
   const pixel=73/(settings.snowEnabled?22:19);
-  c.save();
   c.translate(0,34-8*pixel);
   c.scale(p.facing*pixel,pixel);
   // A soft side-to-side lean gives the floating cloak a little life while moving.
@@ -148,17 +146,6 @@ export function drawPlayer(c,p=player){
     c.globalAlpha=flash;
     drawHero(c,step,true);
     c.restore();
-  }
-  c.restore();
-  if(p===player){
-    const {halfWidth,halfHeight,offsetY}=playerHitbox;
-    c.beginPath();
-    c.rect(-halfWidth,offsetY-halfHeight,halfWidth*2,halfHeight*2);
-    c.fillStyle='#ff304033';
-    c.fill();
-    c.strokeStyle='#ff4055dd';
-    c.lineWidth=2;
-    c.stroke();
   }
   c.restore();
 }

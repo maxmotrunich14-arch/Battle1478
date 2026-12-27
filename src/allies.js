@@ -75,7 +75,7 @@ export function drawArcherPortrait(c){
   c.drawImage(hood,-35,-42,64,72);
   c.drawImage(bow,14,-39,33,74);
 }
-function drawWeapon(c,u,scale,elapsed){
+export function drawWeapon(c,u,scale,elapsed){
   const p=u.weapon.progress;
   const angle=u.aim??(u.face<0?Math.PI:0);
   const nock=22-20*p;

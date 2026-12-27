@@ -29,13 +29,42 @@
     </div>
     <div id="error" role="alert"></div>
     <button id="retry" hidden>Повторить подключение</button>
+    <a class="classic-link" href="./legacy.html">Одиночная игра · уворот, лук, таланты и инвентарь</a>
   </section>
 </main>
 <nav hidden id="hud">
   <div><strong id="room"></strong><span id="size"></span></div>
   <button id="invite" title="Скопировать код"></button>
   <button id="leave">Выйти</button>
-  <small>WASD · Стрелки · Потяни по арене</small>
+  <button id="talent-button">Таланты · <span id="talent-points">1</span></button>
+  <small>WASD / стрелки · удерживай ЛКМ / пробел — натянуть лук · Shift / F — кувырок · E — таланты</small>
+  <button id="roll">Кувырок</button>
+  <button id="shoot">Лук</button>
+  <output id="result" hidden></output>
 </nav>
+<dialog id="upgrades" aria-label="Прокачка героя"></dialog>
+<dialog id="talents" aria-labelledby="talent-title">
+  <header>
+    <h2 id="talent-title"></h2>
+    <b id="talent-count"></b>
+    <button id="talent-close">Закрыть ×</button>
+  </header>
+  <div id="talent-map">
+    <output id="talent-message" role="status"></output>
+    <div id="talent-world">
+      <svg aria-hidden="true" id="talent-lines"></svg>
+      <div id="talent-nodes"></div>
+    </div>
+    <div id="talent-zoom">
+      <button aria-label="Отдалить" data-zoom="0.8">−</button>
+      <button data-zoom="0">Всё дерево</button>
+      <button aria-label="Приблизить" data-zoom="1.25">+</button>
+    </div>
+  </div>
+  <section id="talent-panel">
+    <label id="branch-picker" hidden>Ветка прокачки<select id="talent-branch"></select></label>
+    <div id="talent-info"></div>
+  </section>
+</dialog>
 <script type="module" src="/src/online.js"></script>
 </html>

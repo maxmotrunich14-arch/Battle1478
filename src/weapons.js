@@ -6,6 +6,7 @@ import {weaponHit} from './progression/specialties.js';
 import {sketch} from './itemArt.js';
 import {createGearCombat,drawWeaponAttack,impact as resolveGear} from './gearCombat.js';
 import {drawFist} from './weapons/visuals/fist.js';
+import {drawBowCharge} from './weapons/visuals/bow.js';
 const gear=createGearCombat(player);
 let equipped=null,attack=null;
 export function equipWeapon(item){
@@ -181,7 +182,7 @@ attackButton.onclick=e=>{
 
 export function drawAttack(c){
   c.save();gear.draw(c);c.restore();
-  if(bowActive&&bowHeld)drawBowCharge(c);
+  if(bowActive&&bowHeld)drawBowCharge(c,player,Math.min(1,punch.elapsed/punch.duration),attack?.attack?.projectile?.minCharge??.5);
   const p=punch.elapsed/punch.duration;
   const held=!devPunch&&equipped?.attack;
   if(!aim&&p>=1&&!held)return;
@@ -226,16 +227,3 @@ export function drawAttack(c){
   c.restore();
 }
 
-function drawBowCharge(c){
-  const progress=Math.min(1,punch.elapsed/punch.duration);
-  const minimum=attack?.attack?.projectile?.minCharge??.5;
-  const x=player.x-25,y=player.y-62,width=50,height=7;
-  c.save();
-  c.fillStyle='#111625e8';c.fillRect(x,y,width,height);
-  c.fillStyle='#f5d49a';c.fillRect(x,y,width,1);
-  c.fillStyle=progress>.92?'#8affdb':'#75d8d7';
-  c.fillRect(x+2,y+2,(width-4)*progress,height-4);
-  c.fillStyle='#ffeab8';c.fillRect(x+width*minimum,y-2,2,height+4);
-  c.fillStyle='#f5d49a';c.fillRect(x+width-1,y,1,height);
-  c.restore();
-}

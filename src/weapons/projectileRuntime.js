@@ -80,6 +80,8 @@ export function createProjectileRuntime(hero,random=Math.random){
 
   return {
     charge,update,
+    // Network arenas take ownership of flight and rectangular player collisions.
+    takeProjectile(){return projectiles.shift()},
     draw(c){for(const projectile of projectiles)drawProjectile(c,projectile)},
     get sad(){return shooter?.sad??false},
     cancelCharge(){shooter=null},
