@@ -1,4 +1,6 @@
 export const skeletonHitbox={halfWidth:31,halfHeight:42,offsetY:-8};
+// Hero sprite collision bounds in world units.
+export const playerHitbox={halfWidth:25,halfHeight:35,offsetY:0};
 const compact={halfWidth:11,halfHeight:13,offsetY:-8};
 export const bodyShape=u=>u.pack?.formation==='rectangle'&&!u.pack.horde?compact:skeletonHitbox;
 

@@ -2,6 +2,7 @@ import { TAU, arena } from './arena.js';
 import { settings } from './settings.js';
 import { sfx } from './audio.js';
 import { createFear } from './fear.js';
+import { playerHitbox } from './units/hitbox.js';
 import playerTextureUrl from '../art/hero/player-texture.png';
 
 const HURT_FADE=.18;
@@ -147,5 +148,12 @@ export function drawPlayer(c,p=player){
     drawHero(c,step,true);
     c.restore();
   }
+  c.fillStyle='#ff304033';
+  c.fillRect(-playerHitbox.halfWidth,playerHitbox.offsetY-playerHitbox.halfHeight,
+    playerHitbox.halfWidth*2,playerHitbox.halfHeight*2);
+  c.strokeStyle='#ff4055dd';
+  c.lineWidth=2;
+  c.strokeRect(-playerHitbox.halfWidth,playerHitbox.offsetY-playerHitbox.halfHeight,
+    playerHitbox.halfWidth*2,playerHitbox.halfHeight*2);
   c.restore();
 }

@@ -1,5 +1,6 @@
 import { TAU } from './arena.js';
 import { makeSprite, player } from './player.js';
+import { playerHitbox } from './units/hitbox.js';
 import { sfx } from './audio.js';
 
 const straw=makeSprite([
@@ -53,9 +54,13 @@ export const dummy={
     while(this.effects[0]?.age>=.85)this.effects.shift();
     const dx=player.x-this.x,dy=player.y-this.y;
     const distance=Math.hypot(dx,dy);
-    const gap=this.radius+player.radius+14;
-    if(distance<gap){
+    const halfWidth=playerHitbox.halfWidth+this.radius+14;
+    const halfHeight=playerHitbox.halfHeight+this.radius+14;
+    const nearestX=Math.max(this.x-halfWidth,Math.min(player.x,this.x+halfWidth));
+    const nearestY=Math.max(this.y-halfHeight,Math.min(player.y,this.y+halfHeight));
+    if((player.x-nearestX)**2+(player.y-nearestY)**2<1){
       const angle=Math.atan2(dy,dx);
+      const gap=Math.hypot(halfWidth*Math.cos(angle),halfHeight*Math.sin(angle));
       player.x=this.x+gap*Math.cos(angle);
       player.y=this.y+gap*Math.sin(angle);
     }
