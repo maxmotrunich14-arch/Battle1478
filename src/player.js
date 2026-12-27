@@ -134,6 +134,7 @@ export function drawPlayer(c,p=player){
   c.fillStyle='#060e1b99';c.beginPath();c.ellipse(0,28,24,8,0,0,TAU);c.fill();
   const step=playerStep(p);
   const pixel=73/(settings.snowEnabled?22:19);
+  c.save();
   c.translate(0,34-8*pixel);
   c.scale(p.facing*pixel,pixel);
   // A soft side-to-side lean gives the floating cloak a little life while moving.
@@ -148,12 +149,16 @@ export function drawPlayer(c,p=player){
     drawHero(c,step,true);
     c.restore();
   }
-  c.fillStyle='#ff304033';
-  c.fillRect(-playerHitbox.halfWidth,playerHitbox.offsetY-playerHitbox.halfHeight,
-    playerHitbox.halfWidth*2,playerHitbox.halfHeight*2);
-  c.strokeStyle='#ff4055dd';
-  c.lineWidth=2;
-  c.strokeRect(-playerHitbox.halfWidth,playerHitbox.offsetY-playerHitbox.halfHeight,
-    playerHitbox.halfWidth*2,playerHitbox.halfHeight*2);
+  c.restore();
+  if(p===player){
+    const {halfWidth,halfHeight,offsetY}=playerHitbox;
+    c.beginPath();
+    c.rect(-halfWidth,offsetY-halfHeight,halfWidth*2,halfHeight*2);
+    c.fillStyle='#ff304033';
+    c.fill();
+    c.strokeStyle='#ff4055dd';
+    c.lineWidth=2;
+    c.stroke();
+  }
   c.restore();
 }

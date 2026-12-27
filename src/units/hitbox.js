@@ -1,6 +1,23 @@
 export const skeletonHitbox={halfWidth:31,halfHeight:42,offsetY:-8};
 // Hero sprite collision bounds in world units.
-export const playerHitbox={halfWidth:25,halfHeight:35,offsetY:0};
+export const playerHitbox={halfWidth:25,halfHeight:35,offsetY:-2.5};
+
+export function separatePlayerFromCircle(player,circle,padding=0){
+  const {halfWidth,halfHeight,offsetY}=playerHitbox;
+  const dx=player.x-circle.x,dy=player.y+offsetY-circle.y;
+  const x=dx-Math.max(-halfWidth,Math.min(dx,halfWidth));
+  const y=dy-Math.max(-halfHeight,Math.min(dy,halfHeight));
+  const distance=Math.hypot(x,y),radius=circle.radius+padding;
+  if(distance>=radius)return;
+  if(distance>0){
+    player.x+=x*(radius-distance)/distance;
+    player.y+=y*(radius-distance)/distance;
+  }else if(halfWidth-Math.abs(dx)<halfHeight-Math.abs(dy)){
+    player.x=circle.x+(dx<0?-1:1)*(halfWidth+radius);
+  }else{
+    player.y=circle.y-offsetY+(dy<0?-1:1)*(halfHeight+radius);
+  }
+}
 const compact={halfWidth:11,halfHeight:13,offsetY:-8};
 export const bodyShape=u=>u.pack?.formation==='rectangle'&&!u.pack.horde?compact:skeletonHitbox;
 

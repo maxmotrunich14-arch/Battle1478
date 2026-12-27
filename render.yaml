@@ -1,7 +1,7 @@
 services:
   - type: web
     name: blood-arena
-    runtime: static
+    runtime: node
     buildCommand: npm ci && npm run build
-    staticPublishPath: ./dist
+    startCommand: npm start
     autoDeploy: true
