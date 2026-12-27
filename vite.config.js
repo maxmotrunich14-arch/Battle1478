@@ -2,7 +2,11 @@ import { defineConfig } from 'vite';
 import {treeEditorPlugin} from './treeEditorPlugin.js';
 import {attachRooms} from './rooms.js';
 
-function setup({httpServer}){
+function setup({httpServer,middlewares}){
+  middlewares.use('/healthz',(_req,res)=>{
+    res.setHeader('Content-Type','application/json');
+    res.end(JSON.stringify({service:'arena-rooms'}));
+  });
   if(httpServer)attachRooms(httpServer);
 }
 

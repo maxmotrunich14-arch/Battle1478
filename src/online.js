@@ -2,17 +2,20 @@ import './online.css';
 import {buildArena,drawGates,drawFires,worldScale} from './arena.js';
 import {drawPlayer,player} from './player.js';
 import {storage} from './settings.js';
+import {advance,reconcile} from './networkMovement.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('field'),c=canvas.getContext('2d'),map=buildArena();
 const keys=new Set(),actors=new Map(),colors=['#ffcf79','#84eaff','#a6ff9c','#ff9ac7'];
-let ws,room,stick,lastInput='',lastSent=0,previous=0;
+const pending=[],outgoing=[];
+let ws,room,stick,sequence=0,lastSent=0,previous=0;
 $('nick').value=storage.read('arena-nick','');
 function send(data){
   if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data));
 }
 function menu(){
   room=null;
+  pending.length=outgoing.length=sequence=lastSent=0;
   actors.clear();
   resetInput();
   $('hud').hidden=true;
@@ -69,7 +72,8 @@ function receive(m){
     $('size').textContent='';
   }
   if(m.type==='state'&&room){
-    $('size').textContent=`${m.players.length}/${room.capacity}`;
+    const size=`${m.players.length}/${room.capacity}`;
+    if($('size').textContent!==size)$('size').textContent=size;
     for(const id of actors.keys())if(!m.players.some(p=>p.id===id))actors.delete(id);
     for(const p of m.players){
       if(!actors.has(p.id)){
@@ -77,6 +81,7 @@ function receive(m){
         actors.set(p.id,Object.assign(actor,p,{walk:0,vx:0,vy:0}));
       }
       actors.get(p.id).target=p;
+      if(p.id===room.id)reconcile(player,p,pending);
     }
   }
 }
@@ -85,26 +90,61 @@ function connected(on){
   $('status').classList.toggle('online',on);
   for(const b of document.querySelectorAll('form button'))b.disabled=!on;
 }
-function connect(){
+async function connectionError(){
+  try{
+    const res=await fetch('/healthz',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+    if(res.ok&&res.headers.get('content-type')?.includes('application/json')&&
+        (await res.json()).service==='arena-rooms')
+      return 'Сервер отвечает, но WebSocket /rooms недоступен. Проверьте настройки хостинга.';
+    if(res.ok||res.status===404)
+      return 'Сервер комнат не найден. Для игры нужен Node.js Web Service с командой npm start.';
+    return `Сервер временно недоступен (HTTP ${res.status}). Попробуйте позже.`;
+  }catch{
+    return 'Сервер не отвечает. Проверьте соединение и повторите попытку.';
+  }
+}
+function connect(attempt=1){
+  $('retry').hidden=true;
+  $('error').textContent='';
   connected(false);
-  ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/rooms`);
-  ws.onopen=()=>{connected(true);$('error').textContent=''};
-  ws.onmessage=e=>receive(JSON.parse(e.data));
-  ws.onclose=()=>{
+  if(!['http:','https:'].includes(location.protocol)){
+    $('status').textContent='Нет связи';
+    $('error').textContent='Откройте игру по адресу сервера, а не из файла.';
+    return;
+  }
+  const socket=ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/rooms`);
+  const timer=setTimeout(()=>socket.close(),20000);
+  socket.onmessage=e=>{
+    const m=JSON.parse(e.data);
+    if(m.type==='list'){
+      clearTimeout(timer);
+      connected(true);
+      attempt=0;
+    }
+    receive(m);
+  };
+  socket.onclose=async()=>{
+    clearTimeout(timer);
     menu();
     connected(false);
     showList({list:[]});
-    $('error').textContent='Нет связи с сервером. Повторяем подключение…';
-    setTimeout(connect,2500);
+    if(attempt<3){
+      $('error').textContent=`Нет связи. Повторное подключение (${attempt+1}/3)…`;
+      setTimeout(()=>connect(attempt+1),2500);
+      return;
+    }
+    $('status').textContent='Нет связи';
+    $('error').textContent=await connectionError();
+    $('retry').hidden=false;
   };
 }
+$('retry').onclick=()=>connect();
 connect();
 
 function resetInput(){
   keys.clear();
   stick=null;
-  lastInput='';
-  if(room)send({type:'move',x:0,y:0});
+  if(room&&outgoing.length)flush(performance.now());
 }
 window.addEventListener('blur',resetInput);
 window.addEventListener('keydown',e=>{
@@ -124,15 +164,35 @@ canvas.onpointermove=e=>{
   const x=e.clientX-stick.x,y=e.clientY-stick.y,n=Math.max(42,Math.hypot(x,y));
   stick.dx=x/n;stick.dy=y/n;
 };
-canvas.onlostpointercapture=e=>{if(stick?.id===e.pointerId)stick=null};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(stick?.id===e.pointerId)stick=null;
+};
 const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
-function input(now){
+function flush(now){
+  send({type:'move',inputs:outgoing});
+  outgoing.length=0;
+  lastSent=now;
+}
+function input(now,dt){
   const x=stick?.dx??pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
   const y=stick?.dy??pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
-  const key=`${x}:${y}`;
-  if(now-lastSent<34||key===lastInput&&now-lastSent<300)return;
-  send({type:'move',x,y});
-  lastSent=now;lastInput=key;
+  const oldX=player.x,oldY=player.y;
+  if((x||y)&&dt>0&&pending.length<480){
+    const ms=dt*1000;
+    advance(player,x,y,ms);
+    const last=outgoing.at(-1);
+    if(last&&last.x===x&&last.y===y&&last.ms+ms<=100){
+      last.ms+=ms;
+    }else{
+      const command={seq:++sequence,x,y,ms};
+      pending.push(command);
+      outgoing.push(command);
+    }
+  }
+  if(outgoing.length&&(now-lastSent>=33||outgoing.length===8))flush(now);
+  player.vx=(player.x-oldX)/(dt||1);
+  player.vy=(player.y-oldY)/(dt||1);
+  player.walk+=Math.hypot(player.x-oldX,player.y-oldY)*.085;
 }
 function resize(){
   const dpr=Math.min(2,devicePixelRatio);
@@ -145,8 +205,9 @@ window.addEventListener('resize',resize);
 function frame(now){
   const dt=Math.min(.1,(now-previous)/1000);
   previous=now;
-  if(room)input(now);
+  if(room&&actors.has(room.id))input(now,dt);
   for(const p of actors.values()){
+    if(p===player)continue;
     const t=p.target,k=1-Math.exp(-22*dt),x=(t.x-p.x)*k,y=(t.y-p.y)*k;
     p.x+=x;p.y+=y;p.facing=t.facing;
     p.vx=x/(dt||1);p.vy=y/(dt||1);

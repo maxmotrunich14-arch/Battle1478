@@ -1,6 +1,6 @@
 import {randomBytes} from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
-import {arena} from './src/arena.js';
+import {advance} from './src/networkMovement.js';
 
 const capacity=4,step=1/30;
 const clean=(text,n)=>typeof text==='string'?text.replace(/[\p{C}]/gu,'').trim().slice(0,n):'';
@@ -49,11 +49,18 @@ export function attachRooms(server){
       if(!m||typeof m!=='object')return;
       if(m.type==='leave')return leave(ws);
       if(ws.room){
-        if(m.type==='move'&&Number.isFinite(m.x)&&Number.isFinite(m.y)){
-          const norm=Math.max(1,Math.hypot(m.x,m.y));
-          ws.dx=m.x/norm;
-          ws.dy=m.y/norm;
-          ws.until=now+1000;
+        if(m.type==='move'&&Array.isArray(m.inputs)&&m.inputs.length<=8){
+          // Allow packets to arrive in bursts, but bound travel by server time.
+          ws.credit=Math.min(300,ws.credit+Math.max(0,now-ws.lastMove));
+          ws.lastMove=now;
+          for(const cmd of m.inputs){
+            if(!cmd||cmd.seq!==ws.player.ack+1||!Number.isFinite(cmd.x)||
+              !Number.isFinite(cmd.y)||!Number.isFinite(cmd.ms)||cmd.ms<=0)return;
+            const ms=Math.min(100,cmd.ms,ws.credit);
+            advance(ws.player,cmd.x,cmd.y,ms);
+            ws.credit-=ms;
+            ws.player.ack=cmd.seq;
+          }
         }
         return;
       }
@@ -73,9 +80,10 @@ export function attachRooms(server){
       if(room.members.size>=capacity)return error('Комната заполнена');
       let id=0;
       while([...room.members].some(w=>w.player.id===id))id++;
-      ws.player={id,name,x:id%2?80:-80,y:id<2?-60:60,radius:30,facing:id%2?-1:1};
+      ws.player={id,name,x:id%2?80:-80,y:id<2?-60:60,radius:30,facing:id%2?-1:1,ack:0};
       ws.room=room;
-      ws.until=0;
+      ws.credit=100;
+      ws.lastMove=now;
       room.members.add(ws);
       send(ws,{type:'joined',code:room.code,title:room.title,id,capacity});
       lobby();
@@ -83,17 +91,7 @@ export function attachRooms(server){
   });
   const tick=setInterval(()=>{
     for(const room of rooms.values()){
-      const players=[];
-      for(const ws of room.members){
-        const p=ws.player;
-        if(ws.until>Date.now()){
-          p.x+=ws.dx*186*step;
-          p.y+=ws.dy*186*step;
-          if(Math.abs(ws.dx)>.05)p.facing=Math.sign(ws.dx);
-          arena.confine(p);
-        }
-        players.push(p);
-      }
+      const players=Array.from(room.members,ws=>ws.player);
       for(const ws of room.members)send(ws,{type:'state',players});
     }
   },1000*step);
