@@ -18,6 +18,8 @@ import {drawSkills} from './progression/skills.js';
 const $=id=>document.getElementById(id);
 const canvas=$('field'),c=canvas.getContext('2d'),map=buildArena();
 const keys=new Set(),actors=new Map(),colors=['#ffcf79','#84eaff','#a6ff9c','#ff9ac7'];
+const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight']);
+let movementTime=performance.now();
 const pending=[],outgoing=[];
 let ws,room,stick,sequence=0,lastSent=0,previous=0;
 let aim=0,aimTouch=null,rollRequested=false,rollReady=0,shotReady=0,lastAim=0,sentAim=0;
@@ -44,6 +46,7 @@ function send(data){
 }
 function menu(){
   closeTalents();
+  keys.clear();
   room=null;
   resetRound();
   $('hud').hidden=true;
@@ -232,7 +235,7 @@ $('retry').onclick=()=>connect();
 connect();
 
 function resetInput(){
-  keys.clear();
+  movementTime=performance.now();
   mouseDraw=false;
   stick=null;
   aimTouch=null;
@@ -240,9 +243,30 @@ function resetInput(){
   if(drawLocalStart)cancelBowDraw();
   if(room&&outgoing.length)flush(performance.now());
 }
-window.addEventListener('blur',resetInput);
+function loseFocus(){
+  keys.clear();
+  resetInput();
+}
+window.addEventListener('blur',loseFocus);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
+// Integrate the previous direction before changing it, even between two frames.
+function sampleMovement(){
+  const now=performance.now();
+  const dt=Math.min(.1,(now-movementTime)/1000);
+  movementTime=now;
+  if(dt>0&&room&&actors.has(room.id)&&!room.result)input(now,dt);
+}
 window.addEventListener('keydown',e=>{
   if(!room)return;
+  if(movementKeys.has(e.code)){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(!wheel.open&&!talents.visible)e.preventDefault();
+    if(!keys.has(e.code)){
+      sampleMovement();
+      keys.add(e.code);
+    }
+    return;
+  }
   if(e.defaultPrevented||talents.visible)return;
   if(e.code==='KeyE'&&!e.repeat){
     e.preventDefault();
@@ -251,16 +275,17 @@ window.addEventListener('keydown',e=>{
   }
   if(wheel.open)return;
   if(e.code==='Escape')send({type:'leave'});
-  if(e.code.startsWith('Arrow'))e.preventDefault();
   if(e.code==='Space'){
     e.preventDefault();
     if(!e.repeat)beginBowDraw();
   }
   if(!e.repeat&&['ShiftLeft','ShiftRight','KeyF'].includes(e.code))requestRoll();
-  keys.add(e.code);
 });
 window.addEventListener('keyup',e=>{
-  keys.delete(e.code);
+  if(keys.has(e.code)){
+    sampleMovement();
+    keys.delete(e.code);
+  }
   if(e.code==='Space')shoot();
 });
 canvas.onpointerdown=e=>{
@@ -286,7 +311,10 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
     if(e.type==='pointerup')shoot();
     else cancelBowDraw();
   }
-  if(stick?.id===e.pointerId)stick=null;
+  if(stick?.id===e.pointerId){
+    sampleMovement();
+    stick=null;
+  }
 };
 const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
 function requestRoll(){
@@ -346,8 +374,9 @@ function flush(now){
   lastSent=now;
 }
 function input(now,dt){
-  let x=stick?.dx??pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
-  let y=stick?.dy??pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
+  const keyboard=keys.size>0&&!wheel.open&&!talents.visible;
+  let x=keyboard?pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'):(stick?.dx??0);
+  let y=keyboard?pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp'):(stick?.dy??0);
   if(aim!==sentAim&&now-lastAim>=125){
     send({type:'aim',angle:aim,round:room.round});
     lastAim=now;sentAim=aim;
@@ -389,7 +418,7 @@ window.addEventListener('resize',resize);
 function frame(now){
   const dt=Math.min(.1,(now-previous)/1000);
   previous=now;
-  if(room&&actors.has(room.id)&&!room.result)input(now,dt);
+  sampleMovement();
   if(room){
     $('shoot').style.opacity=now<shotReady?'.45':'1';
     $('roll').style.opacity=now<rollReady?'.45':'1';
