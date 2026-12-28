@@ -26,6 +26,7 @@ test('Hunting bow respects range, rolls and stops the round on first death',()=>
   assert.deepEqual(players.map(p=>p.hp),[20,0,15]);
   assert.equal(room.impacts.length,2);
   assert.equal(room.impacts[1].footX,b.x);
+  assert.deepEqual(room.impacts.map(h=>[h.damage,h.lethal]),[[5,false],[5,true]]);
   assert.equal(room.result.winner,0);
   assert.equal(room.result.loser,1);
   beginDraw(a,0,14000);
