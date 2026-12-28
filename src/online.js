@@ -5,7 +5,8 @@ import skeletonUrl from '../art/units/infantry-texture.png';
 import bladeUrl from '../art/units/blade-texture.png';
 const skeleton=new Image(),blade=new Image();
 skeleton.src=skeletonUrl;blade.src=bladeUrl;
-import {createTalents} from './progression/editor.js';
+import {items} from './weapons/catalog.js';
+import {sketch} from './itemArt.js';
 import {createUpgradeWheel} from './upgrades.js';
 import {buildArena,drawGates,drawFires,worldScale} from './arena.js';
 import {drawPlayer,player} from './player.js';
@@ -29,12 +30,32 @@ const pending=[],outgoing=[];
 let ws,room,stick,sequence=0,lastSent=0,previous=0;
 let aim=0,aimTouch=null,rollRequested=false,rollReady=0,shotReady=0,lastAim=0,sentAim=0;
 let drawLocalStart=0,mouseDraw=false;
-const talents=createTalents({hp:100},(branch,id)=>{
-  if(room&&!room.result)send({type:'learn',round:room.round,branch,id});
-});
-const wheel=createUpgradeWheel($('upgrades'),talents);
+const wheel=createUpgradeWheel($('upgrades'));
+const bag=$('inventory');
+$('bag-icon').innerHTML=sketch('bow');
+$('bag-weapon').textContent=`${items.bow.name} · экипирован`;
+$('bag-stats').textContent=`Урон ${items.bow.damage.join('–')} · натяжение ${items.bow.duration} с · дальность ${items.bow.reach}`;
+$('inventory-button').onclick=()=>{
+  if(!room?.round||room.result)return;
+  resetInput();
+  wheel.reset();
+  bag.showModal();
+};
+$('bag-close').onclick=()=>bag.close();
+$('bag-drop').onclick=()=>$('bones').click();
+$('bag-heal').onclick=()=>$('heal').click();
+function refreshBag(hp,maxHp,bones,healed){
+  $('bag-hp').textContent=`Здоровье: ${hp}/${maxHp}`;
+  $('bag-count').textContent=`Кости: ${bones}`;
+  $('bag-hint').textContent=healed?'Лечение использовано':'Лечение доступно один раз за раунд';
+  $('bag-drop').disabled=$('bones').disabled;
+  $('bag-heal').disabled=$('heal').disabled;
+  const ctx=$('bag-pile').getContext('2d');
+  ctx.clearRect(0,0,72,72);
+  if(bones)drawPile(ctx,{x:36,y:36,amount:bones,angles:[-.6,.7,0,1,-1,.2],phase:0},0);
+}
 function closeTalents(){
-  $('talents').close();
+  bag.close();
   wheel.reset();
 }
 function resetRound(){
@@ -101,17 +122,12 @@ function receive(m){
   if(m.type==='left')menu();
   if(m.type==='joined'){
     room=m;
-    talents.reset(false);
     document.activeElement?.blur();
     $('lobby').hidden=true;
     $('hud').hidden=false;
     $('room').textContent=m.title;
     $('invite').textContent=`Код: ${m.code}`;
     $('size').textContent='';
-  }
-  if(m.type==='talents'&&room){
-    talents.sync(m.data,m.error);
-    $('talent-points').textContent=talents.points;
   }
   if(m.type==='state'&&room){
     if(room.round!==m.round){
@@ -124,7 +140,6 @@ function receive(m){
     if(m.result&&!room.result){
       closeTalents();
       resetInput();
-      send({type:'talents'});
     }
     room.result=m.result;
     room.mobs=m.mobs;
@@ -133,6 +148,7 @@ function receive(m){
     $('heal').disabled=!!m.result||bones<3||hp>=maxHp||!!healed;
     $('bones').textContent=`Кости: ${bones} · Бросить G`;
     $('bones').disabled=!bones||!!m.result;
+    refreshBag(hp,maxHp,bones,healed);
     $('result').hidden=!m.result;
     if(m.result){
       const title=m.result.loser===room.id?'Поражение':m.result.winner===room.id?'Победа!':'Раунд завершён';
@@ -153,7 +169,7 @@ function receive(m){
         if(actor===player)sfx.heroHurt();
       }
       actor.hp=p.hp;
-      actor.maxHp=p.maxHp||100;
+      actor.maxHp=p.maxHp;
       actor.speed=p.speed||186;
       actor.damageBonus=p.damageBonus||0;
       actor.armor=p.armor||0;
@@ -273,14 +289,21 @@ window.addEventListener('keydown',e=>{
   if(!room)return;
   if(movementKeys.has(e.code)){
     if(e.ctrlKey||e.metaKey||e.altKey)return;
-    if(!wheel.open&&!talents.visible)e.preventDefault();
+    if(!wheel.open&&!bag.open)e.preventDefault();
     if(!keys.has(e.code)){
       sampleMovement();
       keys.add(e.code);
     }
     return;
   }
-  if(e.defaultPrevented||talents.visible)return;
+  if(e.defaultPrevented)return;
+  if(e.code==='KeyQ'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    e.preventDefault();
+    if(bag.open)bag.close();
+    else $('inventory-button').click();
+    return;
+  }
+  if(bag.open)return;
   if(e.code==='KeyG'&&!e.repeat&&!wheel.open)$('bones').click();
   if(e.code==='KeyE'&&!e.repeat){
     e.preventDefault();
@@ -388,7 +411,7 @@ function flush(now){
   lastSent=now;
 }
 function input(now,dt){
-  const keyboard=keys.size>0&&!wheel.open&&!talents.visible;
+  const keyboard=keys.size>0&&!wheel.open&&!bag.open;
   let x=keyboard?pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'):(stick?.dx??0);
   let y=keyboard?pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp'):(stick?.dy??0);
   if(aim!==sentAim&&now-lastAim>=125){

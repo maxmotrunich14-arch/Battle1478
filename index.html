@@ -30,7 +30,7 @@
     </div>
     <div id="error" role="alert"></div>
     <button id="retry" hidden>Повторить подключение</button>
-    <a class="classic-link" href="./legacy.html">Одиночная игра · уворот, лук, таланты и инвентарь</a>
+    <a class="classic-link" href="./legacy.html">Одиночная игра · тренировка и таланты</a>
   </section>
 </main>
 <nav hidden id="hud">
@@ -39,35 +39,20 @@
   <button id="leave">Выйти</button>
   <button id="bones" title="G — бросить одну кость. Подойдите к кучке, чтобы подобрать.">Кости: 0 · Бросить G</button>
   <button id="heal" title="Один раз за раунд">+20 HP за 3 кости</button>
-  <button id="talent-button">Таланты · <span id="talent-points">1</span></button>
-  <small>WASD / стрелки · удерживай ЛКМ / пробел — натянуть лук · Shift / F — кувырок · E — таланты</small>
+  <button id="inventory-button">Инвентарь · Q</button>
+  <button id="talent-button">Классы · E</button>
+  <small>WASD / стрелки · удерживай ЛКМ / пробел — натянуть лук · Shift / F — кувырок</small>
   <button id="roll">Кувырок</button>
   <button id="shoot">Лук</button>
   <output id="result" hidden></output>
 </nav>
-<dialog id="upgrades" aria-label="Прокачка героя"></dialog>
-<dialog id="talents" aria-labelledby="talent-title">
-  <header>
-    <h2 id="talent-title"></h2>
-    <b id="talent-count"></b>
-    <button id="talent-close">Закрыть ×</button>
-  </header>
-  <div id="talent-map">
-    <output id="talent-message" role="status"></output>
-    <div id="talent-world">
-      <svg aria-hidden="true" id="talent-lines"></svg>
-      <div id="talent-nodes"></div>
-    </div>
-    <div id="talent-zoom">
-      <button aria-label="Отдалить" data-zoom="0.8">−</button>
-      <button data-zoom="0">Всё дерево</button>
-      <button aria-label="Приблизить" data-zoom="1.25">+</button>
-    </div>
-  </div>
-  <section id="talent-panel">
-    <label id="branch-picker" hidden>Ветка прокачки<select id="talent-branch"></select></label>
-    <div id="talent-info"></div>
-  </section>
+<dialog id="upgrades" aria-label="Классы"></dialog>
+<dialog id="inventory" aria-labelledby="inventory-title">
+  <header><h2 id="inventory-title">Инвентарь</h2><button id="bag-close" aria-label="Закрыть">×</button></header>
+  <div id="bag-hp"></div>
+  <div class="bag-row"><div id="bag-icon"></div><div><strong id="bag-weapon"></strong><p id="bag-stats"></p></div></div>
+  <div class="bag-row"><canvas id="bag-pile" width="72" height="72"></canvas><div><strong id="bag-count"></strong><p id="bag-hint"></p></div></div>
+  <div class="bag-actions"><button id="bag-drop">Бросить кость</button><button id="bag-heal">Лечиться за 3 кости</button></div>
 </dialog>
 <script type="module" src="/src/online.js"></script>
 </html>

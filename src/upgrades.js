@@ -147,18 +147,24 @@ function treePage(school,talents){
 }
 
 export function createUpgradeWheel(dialog,talents){
+  const preview=!talents;
+  talents??={populated:()=>true,unlocked:()=>true,studied:()=>false,availableCount:()=>0,requirement:()=>''};
   let school=null;
-  const hint=()=>`Очки: ${talents.points}`;
+  const hint=()=>preview?'Просмотр классов без прокачки':`Очки: ${talents.points}`;
   function explain(item){
     const id=item.dataset.branch||item.dataset.sub;
     dialog.querySelector('.slots').textContent=talents.requirement(id)||hint();
   }
   function render(){
     dialog.classList.toggle('subclass-view',!!school);
-    dialog.innerHTML=`<h2>${school?.name??'Прокачка'}</h2>
+    dialog.innerHTML=`<h2>${school?.name??(preview?'Классы':'Прокачка')}</h2>
       ${school?treePage(school,talents):mainRing(talents)}
       <div class="slots" aria-live="polite">${hint()}</div>
       <button data-close autofocus><kbd>E</kbd> Закрыть</button>`;
+    if(preview){
+      for(const node of dialog.querySelectorAll('[data-talents],.ready-badge,.subnode-count'))node.remove();
+      for(const node of dialog.querySelectorAll('[data-sub]'))node.disabled=true;
+    }
     for(const item of dialog.querySelectorAll('[data-branch],[data-sub]')){
       const id=item.dataset.branch||item.dataset.sub;
       item.classList.toggle('chosen',talents.studied(id));
@@ -179,7 +185,7 @@ export function createUpgradeWheel(dialog,talents){
   function activate(item){
     if(item.getAttribute('aria-disabled')==='true'){explain(item);return}
     if(item.dataset.branch)visit(branches.find(b=>b.id===item.dataset.branch));
-    else talents.open(item.dataset.talents||item.dataset.sub,render);
+    else if(!preview)talents.open(item.dataset.talents||item.dataset.sub,render);
   }
   dialog.onclick=e=>{
     const item=e.target.closest('[data-branch],[data-sub],[data-close],[data-back],[data-talents]');

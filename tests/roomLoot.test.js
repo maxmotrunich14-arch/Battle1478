@@ -14,9 +14,10 @@ test('Dropped bones transfer once and healing costs three bones once per round',
   collect(room,[p,q],900);
   collect(room,[p,q],950);
   assert.deepEqual([p.bones,q.bones],[0,1]);
-  q.hp=60;heal(q);assert.equal(q.hp,60);
+  q.hp=6;heal(q);assert.equal(q.hp,6);
   q.bones=6;heal(q);heal(q);
-  assert.deepEqual([q.hp,q.bones],[80,3]);
+  assert.deepEqual([q.hp,q.bones],[20,3]);
+  q.hp=8;heal(q);assert.equal(q.hp,8);
 });
 
 test('Skeleton approaches, dies to arrow and leaves collectible loot without ending PvP',()=>{

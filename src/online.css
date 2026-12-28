@@ -34,6 +34,15 @@ button:disabled{opacity:.55;cursor:default}
 .classic-link{display:block;width:max-content;max-width:100%;margin:10px auto 0;padding:9px 13px;border:1px solid #806641;color:#f0d19a;text-align:center;text-decoration:none;font-size:14px}
 .classic-link:hover{background:#252d3d;color:#fff3cf}
 #field{cursor:crosshair}
+#inventory{width:min(94vw,460px);color:#ffeecd;background:#101725;border:2px solid #b8955f;text-align:left;padding:20px}
+#inventory button{margin:0;width:auto}
+#inventory h2{margin:0;color:#ffdfa3}
+#bag-hp{color:#89e7bc;margin:12px 0}
+.bag-row,.bag-actions{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid #675941}
+.bag-row p{margin:5px 0;color:#cfc7b8;font-size:14px}
+#inventory canvas,#bag-icon{position:static;flex:none;width:72px;height:72px;background:#090d16;border:1px solid #675941}
+#inventory .bag-actions button{flex:1}
+#upgrades .subnode:disabled{opacity:1;cursor:default}
 #shoot,#roll{position:absolute;bottom:24px;right:20px;width:86px;height:86px;border-radius:50%;touch-action:none;user-select:none;background:#80223bed;border:2px solid #f0c47d}
 #roll{right:118px;width:76px;height:76px;background:#164451ed;font-size:13px;padding:0}
 #result{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:95%;background:#101725ed;color:#ffe5a1;padding:24px;border:2px solid #d6ae67;font:bold 24px Georgia;text-align:center;white-space:pre-line}

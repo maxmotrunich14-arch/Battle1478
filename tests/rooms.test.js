@@ -16,14 +16,14 @@ test('Hunting bow respects range, rolls and stops the round on first death',()=>
   fire(room,a,0,2010,()=>.5);
   assert.equal(room.arrows.length,1);
   stepArrows(room,players,2,4010);
-  assert.deepEqual(players.map(p=>p.hp),[100,100,95]);
+  assert.deepEqual(players.map(p=>p.hp),[20,20,15]);
   b.x=50;b.hp=5;
   advance(c,1,0,10,true);
   assert.ok(c.dodge);
   beginDraw(a,0,5000);
   fire(room,a,0,7000,()=>.5);
   stepArrows(room,players,2,9000);
-  assert.deepEqual(players.map(p=>p.hp),[100,0,95]);
+  assert.deepEqual(players.map(p=>p.hp),[20,0,15]);
   assert.equal(room.result.winner,0);
   assert.equal(room.result.loser,1);
   beginDraw(a,0,14000);
@@ -54,7 +54,7 @@ test('Piercing arrows count each target once across frames and trigger fire tale
   beginDraw(a,0,0);
   fire(room,a,0,2000,()=>.5);
   for(let i=0;i<40;i++)stepArrows(room,[a,b,c],1/30,2000+i*33);
-  assert.deepEqual([b.hp,c.hp],[94,94]);
+  assert.deepEqual([b.hp,c.hp],[14,14]);
   assert.equal(a.burning.size,2);
 });
 
@@ -113,12 +113,13 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   assert.equal(initial.players.length,4);
   send(host,'talents');
   const catalog=await wait(host,'talents');
-  assert.equal(catalog.data.points,1);
-  assert.ok(catalog.data.branches.find(b=>b.id==='general').nodes.some(n=>n.id==='skill1'&&n.state==='ready'));
+  assert.equal(catalog.data.points,0);
+  assert.deepEqual(catalog.data.branches,[]);
+  assert.ok(initial.players.every(p=>p.hp===20&&p.maxHp===20));
   send(host,'learn',{round:initial.round,branch:'general',id:'skill1'});
-  const learned=await wait(host,'talents',m=>m.learned==='skill1');
-  assert.equal(learned.data.stats.damage,1);
-  const upgraded=await wait(guest,'state',m=>m.players[0].damageBonus===1);
+  assert.ok((await wait(host,'talents')).error);
+  const upgraded=await wait(guest,'state');
+  assert.equal(upgraded.players[0].damageBonus,0);
   send(host,'move',{round:initial.round,inputs:[{seq:1,x:100,y:0,ms:50}]});
   const moved=await wait(guest,'state',m=>m.players[0].x>upgraded.players[0].x);
   assert.equal(moved.players[1].x,upgraded.players[1].x);

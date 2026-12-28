@@ -6,11 +6,7 @@ import {beginDraw,fire,spawn,stepArrows,damage,drawCharge} from './src/duel.js';
 import {createShooter} from './src/shooter.js';
 import {weapons} from './src/units/catalog.js';
 import {dodgeRules} from './src/mobility.js';
-import book from './src/progression/tree.json' with {type:'json'};
-import {createProgress,effects,validateBook} from './src/progression/model.js';
-import {paths} from './src/progression/schools.js';
-import {skillDescription,skills as automaticSkills,updateSkills} from './src/progression/skills.js';
-const talentBook=validateBook(book);
+import {updateSkills} from './src/progression/skills.js';
 
 const capacity=4,step=1/30;
 function resetRound(room,now){
@@ -33,30 +29,6 @@ function resetRound(room,now){
     ws.rollReady=0;
     ws.dodgeUntil=0;
   }
-}
-function talentCatalog(ws){
-  const run=ws.progress,branches=[];
-  for(const [id,path] of paths){
-    const unlocked=run.unlocked(id),nodes=[];
-    if(unlocked&&run.visit(id))for(const node of run.tree.nodes){
-      if(node.id==='root')continue;
-      const effect=effects[node.effect];
-      const description=automaticSkills[node.effect]
-        ?skillDescription(node.effect,node.value)
-        :effect?.description?.replaceAll('@',String(node.value))||
-          `${effect?.name||node.effect}: +${node.value}`;
-      nodes.push({id:node.id,name:node.name,
-        description,
-        value:node.value,cost:node.cost,state:run.status(node),unlocks:node.unlocks||[]});
-    }
-    branches.push({id,name:path.name,color:path.color||'#d9b577',parent:path.parent||null,
-      unlocked,studied:run.studied(id),nodes});
-  }
-  run.visit('general');
-  const p=ws.player;
-  return {points:run.points,untilPoint:run.untilPoint,branches,
-    stats:{hp:p.hp,maxHp:p.maxHp,speed:p.speed,damage:p.damageBonus,armor:p.armor,
-      crit:p.crit,dodge:p.dodgeBonus,haste:p.haste}};
 }
 function updateArchers(ws,targets,step){
   const p=ws.player,w=weapons.bow;
@@ -126,19 +98,13 @@ export function attachRooms(server){
       if(!m||typeof m!=='object')return;
       if(m.type==='leave')return leave(ws);
       if(ws.room){
-        if(m.type==='talents'){
-          send(ws,{type:'talents',data:talentCatalog(ws)});
+        if(m.type==='talents'||m.type==='learn'){
+          send(ws,{type:'talents',data:{points:0,untilPoint:0,branches:[]},error:'В PvP нет прокачки.'});
           return;
         }
         if(ws.room.result||m.round!==ws.room.round)return;
         if(m.type==='drop')dropBone(ws.room,ws.player,m.angle,now);
         if(m.type==='heal')heal(ws.player);
-        if(m.type==='learn'&&typeof m.branch==='string'&&typeof m.id==='string'){
-          if(ws.progress.unlocked(m.branch)&&ws.progress.visit(m.branch)&&ws.progress.learn(m.id)){
-            send(ws,{type:'talents',data:talentCatalog(ws),learned:m.id});
-          }else send(ws,{type:'talents',data:talentCatalog(ws),error:'Этот талант пока недоступен.'});
-          return;
-        }
         if(m.type==='draw')beginDraw(ws.player,m.angle,now);
         if(m.type==='cancel-draw')ws.player.drawStarted=null;
         if(m.type==='shoot')fire(ws.room,ws.player,m.angle,now);
@@ -190,8 +156,7 @@ export function attachRooms(server){
       while([...room.members].some(w=>w.player.id===id))id++;
       ws.player=spawn(id,name);
       ws.player.showHealth=()=>{};
-      ws.progress=createProgress(talentBook,ws.player,false);
-      ws.player.progress=ws.progress;
+      ws.player.summonTime=0;
       ws.archers=[];
       ws.rollReady=0;
       ws.room=room;
@@ -200,7 +165,6 @@ export function attachRooms(server){
       room.members.add(ws);
       if(room.members.size<=2)resetRound(room,now);
       send(ws,{type:'joined',code:room.code,title:room.title,id,capacity});
-      send(ws,{type:'talents',data:talentCatalog(ws)});
       lobby();
     });
   });
