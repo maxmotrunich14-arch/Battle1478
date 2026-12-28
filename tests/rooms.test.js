@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {WebSocket} from 'ws';
-import {attachRooms,resetRound} from '../rooms.js';
+import {attachRooms,resetRound,roomOriginAllowed} from '../rooms.js';
 import {advance,reconcile} from '../src/networkMovement.js';
 import {spawn,beginDraw,fire,stepArrows,damage} from '../src/duel.js';
 import {finishRound} from '../src/ffa.js';
@@ -127,6 +127,18 @@ test('Delayed snapshots preserve local movement and do not replay acknowledged s
   reconcile(body,{x:9.3,y:9.3,facing:1,ack:2},pending);
   assert.equal(pending.length,0);
   assert.deepEqual([body.x,body.y],[9.3,9.3]);
+});
+
+test('Room upgrades accept the public host forwarded by Railway and reject foreign origins',()=>{
+  const check=headers=>roomOriginAllowed({headers});
+  assert.equal(check({host:'arena.up.railway.app',origin:'https://arena.up.railway.app'}),true);
+  assert.equal(check({host:'arena.up.railway.app:443',origin:'https://arena.up.railway.app'}),true);
+  assert.equal(check({host:'0.0.0.0:8080','x-forwarded-host':'arena.up.railway.app',origin:'https://arena.up.railway.app'}),true);
+  assert.equal(check({host:'internal:8080','x-forwarded-host':'arena.up.railway.app, internal:8080',origin:'https://arena.up.railway.app'}),true);
+  assert.equal(check({host:'internal:8080',forwarded:'for=10.0.0.1;host="arena.up.railway.app";proto=https',origin:'https://arena.up.railway.app'}),true);
+  assert.equal(check({host:'arena.up.railway.app'}),true);
+  assert.equal(check({host:'arena.up.railway.app',origin:'https://evil.example'}),false);
+  assert.equal(check({host:'arena.up.railway.app',origin:'null'}),false);
 });
 
 test('Rooms synchronize movement, enforce capacity and remove empty rooms',{timeout:5000},async t=>{

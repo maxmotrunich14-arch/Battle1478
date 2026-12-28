@@ -63,14 +63,36 @@ function send(client,message){
   if(client.readyState===WebSocket.OPEN&&client.bufferedAmount<65536)
     client.send(JSON.stringify(message));
 }
+// Railway and other reverse proxies can rewrite Host, so accept the public
+// host they forward. Cross-site browser origins are still rejected.
+export function roomOriginAllowed(req){
+  const origin=req.headers.origin;
+  if(!origin)return true;
+  let url;
+  try{url=new URL(origin)}catch{return false}
+  if(url.protocol!=='https:'&&url.protocol!=='http:')return false;
+  const hosts=new Set(),normalise=h=>h.replace(/:(80|443)$/,'');
+  const add=value=>{
+    for(const part of String(value||'').split(',')){
+      const host=normalise(part.trim().toLowerCase());
+      if(host)hosts.add(host);
+    }
+  };
+  add(req.headers.host);
+  add(req.headers['x-forwarded-host']);
+  for(const entry of String(req.headers.forwarded||'').split(',')){
+    const match=/host="?([^";,\s]+)/i.exec(entry);
+    if(match)add(match[1]);
+  }
+  return hosts.has(normalise(url.host.toLowerCase()));
+}
 
 export function attachRooms(server){
   const rooms=new Map();
   const sockets=new WebSocketServer({noServer:true,maxPayload:1024});
   server.on('upgrade',(req,socket,head)=>{
     if(req.url!=='/rooms')return;
-    if(req.headers.origin&&!['https://','http://'].some(p=>req.headers.origin===p+req.headers.host))
-      return socket.destroy();
+    if(!roomOriginAllowed(req))return socket.destroy();
     sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws));
   });
   function lobby(){
