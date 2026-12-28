@@ -34,6 +34,9 @@ button:disabled{opacity:.55;cursor:default}
 .classic-link{display:block;width:max-content;max-width:100%;margin:10px auto 0;padding:9px 13px;border:1px solid #806641;color:#f0d19a;text-align:center;text-decoration:none;font-size:14px}
 .classic-link:hover{background:#252d3d;color:#fff3cf}
 #field{cursor:crosshair}
+#create .ffa{display:flex;gap:10px;align-items:center;margin-bottom:15px;cursor:pointer}
+#ffa{width:18px;height:18px;margin:0;accent-color:#ba3847}
+#hud #result{font-size:clamp(16px,2vw,23px);line-height:1.6;overflow-wrap:anywhere;max-height:65dvh;overflow:auto;pointer-events:auto}
 #inventory{width:min(94vw,460px);color:#ffeecd;background:#101725;border:2px solid #b8955f;text-align:left;padding:20px}
 #inventory button{margin:0;width:auto}
 #inventory h2{margin:0;color:#ffdfa3}

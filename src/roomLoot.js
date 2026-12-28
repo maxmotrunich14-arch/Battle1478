@@ -1,4 +1,5 @@
 import {arena} from './arena.js';
+import {clearRange} from './cover.js';
 import {createBoneCurrency} from './boneCurrency.js';
 
 export function initLoot(room){
@@ -15,7 +16,8 @@ export function heal(p){
 
 export function dropBone(room,p,angle,now){
   if(!p.hp||!p.bones||!Number.isFinite(angle)||now<p.dropReady||room.loot.piles.length>=100)return;
-  const point={x:p.x+105*Math.cos(angle),y:p.y+105*Math.sin(angle),radius:30};
+  const distance=Math.min(105,clearRange(p,angle,135)-30);
+  const point={x:p.x+distance*Math.cos(angle),y:p.y+distance*Math.sin(angle),radius:30};
   arena.confine(point);
   p.bones--;
   p.dropReady=now+200;

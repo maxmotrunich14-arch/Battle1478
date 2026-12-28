@@ -14,7 +14,9 @@ import {drawWeapon as drawArcher} from './allies.js';
 import {drawArrow} from './weapons/visuals/arrow.js';
 import {syncArrows,arrowTip} from './arrowMotion.js';
 import {createImpacts} from './impacts.js';
-import {drawCharge,minimumDraw} from './duel.js';
+import {drawCharge,minimumDraw,bowRange} from './duel.js';
+import {drawWalls,clearRange} from './cover.js';
+import {rounds} from './ffa.js';
 import {dodgeRules} from './mobility.js';
 import {sfx} from './audio.js';
 import {drawSkills} from './progression/skills.js';
@@ -27,12 +29,13 @@ let movementTime=performance.now();
 const pending=[],outgoing=[];
 let ws,room,stick,sequence=0,lastSent=0,previous=0;
 let aim=0,aimTouch=null,rollRequested=false,rollReady=0,shotReady=0,lastAim=0,sentAim=0;
-let drawLocalStart=0,mouseDraw=false;
+let drawLocalStart=0,mouseDraw=false,spaceDraw=false;
+const playable=()=>room?.round&&!room.result&&player.hp>0;
 const wheel=createUpgradeWheel($('upgrades'));
 const bag=$('inventory');
 $('bag-icon').innerHTML=sketch('bow');
 $('bag-weapon').textContent=`${items.bow.name} · экипирован`;
-$('bag-stats').textContent=`Урон ${items.bow.damage.join('–')} · натяжение ${items.bow.duration} с · дальность ${items.bow.reach}`;
+$('bag-stats').textContent=`Урон ${items.bow.damage.join('–')} · натяжение ${items.bow.duration} с · дальность ${bowRange(minimumDraw)}–${bowRange(1)} · одна цель`;
 $('inventory-button').onclick=()=>{
   if(!room?.round||room.result)return;
   resetInput();
@@ -86,7 +89,7 @@ function enter(type,code){
   storage.write('arena-nick',name);
   sfx.unlock();
   $('error').textContent='';
-  send({type,name,code,title:$('title').value.trim()});
+  send({type,name,code,title:$('title').value.trim(),ffa:$('ffa').checked});
 }
 $('create').onsubmit=e=>{e.preventDefault();enter('create')};
 $('join').onsubmit=e=>{e.preventDefault();enter('join',$('code').value.trim().toUpperCase())};
@@ -105,7 +108,7 @@ function showList({list,capacity}){
     const row=document.createElement('div');
     row.className='row';
     const title=document.createElement('strong'),count=document.createElement('span'),button=document.createElement('button');
-    title.textContent=r.title;
+    title.textContent=(r.ffa?'FFA · ':'')+r.title;
     count.textContent=`${r.count}/${capacity}`;
     button.disabled=r.count>=capacity;
     button.textContent=button.disabled?'Занято':'Войти';
@@ -144,17 +147,26 @@ function receive(m){
     room.result=m.result;
     room.piles=m.piles;
     const {bones,hp,maxHp,healed}=m.players.find(p=>p.id===room.id);
-    $('heal').disabled=!!m.result||bones<3||hp>=maxHp||!!healed;
+    if(!hp&&player.hp){closeTalents();resetInput()}
+    $('heal').disabled=!hp||!!m.result||bones<3||hp>=maxHp||!!healed;
     $('bones').textContent=`Кости: ${bones} · Бросить G`;
-    $('bones').disabled=!bones||!!m.result;
+    $('bones').disabled=!hp||!bones||!!m.result;
     refreshBag(hp,maxHp,bones,healed);
-    $('result').hidden=!m.result;
-    if(m.result){
+    $('result').hidden=!!m.round&&!m.result;
+    if(!m.round){
+      $('result').textContent=`FFA · Ожидаем игроков ${m.players.length}/4\n5 раундов · одна жизнь в каждом`;
+    }else if(room.ffa&&m.result){
+      const title=m.result.final?'Матч завершён':`Раунд ${m.round} завершён`;
+      const rows=m.result.scores.map(s=>`${s.name}${s.id===room.id?' (вы)':''}  ·  ${s.dealt}`).join('\n');
+      const next=m.result.final?'':'\nСледующий раунд через '+m.result.seconds+' с';
+      const text=`${title}\nСуммарный урон\n${rows}${next}`;
+      if($('result').textContent!==text)$('result').textContent=text;
+    }else if(m.result){
       const title=m.result.loser===room.id?'Поражение':m.result.winner===room.id?'Победа!':'Раунд завершён';
       const text=`${title}\n${m.result.text}\nСледующий раунд через ${m.result.seconds} с`;
       if($('result').textContent!==text)$('result').textContent=text;
     }
-    const size=`${m.players.length}/${room.capacity}`;
+    const size=room.ffa&&m.round?`FFA ${m.round}/${rounds} · в живых: ${m.players.filter(p=>p.hp).length}${hp?'':' · наблюдение'}`:`${m.players.length}/${room.capacity}`;
     if($('size').textContent!==size)$('size').textContent=size;
     const bodies=m.copy?[...m.players,m.copy]:m.players;
     for(const id of actors.keys())if(!bodies.some(p=>p.id===id))actors.delete(id);
@@ -272,6 +284,7 @@ connect();
 
 function resetInput(){
   movementTime=performance.now();
+  spaceDraw=false;
   mouseDraw=false;
   stick=null;
   aimTouch=null;
@@ -290,7 +303,7 @@ function sampleMovement(){
   const now=performance.now();
   const dt=Math.min(.1,(now-movementTime)/1000);
   movementTime=now;
-  if(dt>0&&room&&actors.has(room.id)&&!room.result)input(now,dt);
+  if(dt>0&&playable()&&actors.has(room.id))input(now,dt);
 }
 $('bones').onclick=()=>{if(room)send({type:'drop',round:room.round,angle:aim})};
 $('heal').onclick=()=>{if(room)send({type:'heal',round:room.round})};
@@ -323,7 +336,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Escape')send({type:'leave'});
   if(e.code==='Space'){
     e.preventDefault();
-    if(!e.repeat)beginBowDraw();
+    if(!e.repeat&&playable()){spaceDraw=true;beginBowDraw()}
   }
   if(!e.repeat&&['ShiftLeft','ShiftRight','KeyF'].includes(e.code))requestRoll();
 });
@@ -332,13 +345,13 @@ window.addEventListener('keyup',e=>{
     sampleMovement();
     keys.delete(e.code);
   }
-  if(e.code==='Space')shoot();
+  if(e.code==='Space'&&spaceDraw){spaceDraw=false;shoot()}
 });
 canvas.onpointerdown=e=>{
-  if(!room||room.result)return;
+  if(!playable())return;
   if(e.pointerType==='mouse'){
     aim=Math.atan2(e.clientY-innerHeight/2,e.clientX-innerWidth/2);
-    if(e.button===0){mouseDraw=beginBowDraw();if(mouseDraw)canvas.setPointerCapture(e.pointerId)}
+    if(e.button===0){mouseDraw=true;canvas.setPointerCapture(e.pointerId);beginBowDraw()}
     return;
   }
   if(stick)return;
@@ -364,14 +377,15 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
 };
 const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
 function requestRoll(){
-  if(room?.round&&!room.result&&performance.now()>=rollReady){
+  if(playable()&&performance.now()>=rollReady){
     rollRequested=true;
     cancelBowDraw();
   }
 }
 function beginBowDraw(){
   const now=performance.now();
-  if(!room?.round||room.result||player.dodge||drawLocalStart||now<shotReady)return false;
+  if(!playable()||rollRequested||player.dodge||drawLocalStart||now<shotReady)return false;
+  if(outgoing.length)flush(now);
   drawLocalStart=now;
   send({type:'draw',round:room.round,angle:aim});
   return true;
@@ -383,7 +397,8 @@ function cancelBowDraw(){
 }
 function shoot(){
   const now=performance.now();
-  if(!room?.round||room.result||player.dodge||!drawLocalStart)return;
+  if(spaceDraw||mouseDraw||aimTouch)return;
+  if(!playable()||player.dodge||!drawLocalStart){cancelBowDraw();return}
   const charge=drawCharge(player,drawLocalStart,now);
   if(charge<minimumDraw){cancelBowDraw();return}
   if(outgoing.length)flush(now);
@@ -393,7 +408,7 @@ function shoot(){
 }
 $('roll').onpointerdown=requestRoll;
 $('shoot').onpointerdown=e=>{
-  if(aimTouch||!room||room.result)return;
+  if(aimTouch||!playable())return;
   $('shoot').setPointerCapture(e.pointerId);
   aimTouch={id:e.pointerId,x:e.clientX,y:e.clientY};
   let nearest=Infinity;
@@ -413,7 +428,7 @@ $('shoot').onpointerup=e=>{
   if(aimTouch?.id===e.pointerId){aimTouch=null;shoot()}
 };
 $('shoot').onpointercancel=()=>{aimTouch=null;cancelBowDraw()};
-$('shoot').onlostpointercapture=()=>aimTouch=null;
+$('shoot').onlostpointercapture=()=>{if(aimTouch){aimTouch=null;cancelBowDraw()}};
 function flush(now){
   send({type:'move',round:room.round,inputs:outgoing});
   outgoing.length=0;
@@ -449,6 +464,7 @@ function input(now,dt){
     }
   }
   if(outgoing.length&&(roll||now-lastSent>=33||outgoing.length===8))flush(now);
+  if((spaceDraw||mouseDraw||aimTouch)&&!drawLocalStart)beginBowDraw();
   player.vx=(player.x-oldX)/(dt||1);
   player.vy=(player.y-oldY)/(dt||1);
   player.walk+=Math.hypot(player.x-oldX,player.y-oldY)*.085;
@@ -482,13 +498,16 @@ function frame(now){
   c.translate(innerWidth/2,innerHeight/2);
   const scale=room?Math.min(1.1,Math.max(.58,innerWidth/1350)):.64;
   c.scale(scale,scale);
-  if(room)c.translate(-player.x,-player.y);
+  const camera=room?.ffa&&!player.hp&&!room.result?
+    [...actors.values()].find(p=>p.hp)||player:player;
+  if(room)c.translate(-camera.x,-camera.y);
   c.save();
   c.scale(worldScale,worldScale);
   c.drawImage(map,-900,-900,1800,1800);
   drawGates(c);drawFires(c,now/1000);
   c.restore();
   room?.effects?.ground(c,now);
+  if(room)drawWalls(c);
   for(const pile of room?.piles??[]){
     drawPile(c,{...pile,angles:[-.6,.7,0,1,-1,.2],phase:pile.x},now/1000);
     c.fillStyle='#ffe8ae';c.font='bold 16px monospace';c.fillText('×'+pile.amount,pile.x+15,pile.y-10);
@@ -502,8 +521,11 @@ function frame(now){
       c.save();c.translate(p.x,p.y);
       if(p===player&&drawLocalStart){
         c.save();c.rotate(angle);
-        c.strokeStyle='#ffdf98b0';c.setLineDash([12,9]);
-        c.beginPath();c.moveTo(50,0);c.lineTo(550,0);c.stroke();c.setLineDash([]);
+        const charge=drawCharge(p,drawLocalStart,now);
+        const end=clearRange(p,angle,bowRange(charge));
+        c.strokeStyle=charge<minimumDraw?'#ff968988':'#ffdf98be';c.setLineDash([12,9]);
+        c.beginPath();c.moveTo(Math.min(50,end),0);c.lineTo(end,0);c.stroke();c.setLineDash([]);
+        c.fillStyle=c.strokeStyle;c.fillRect(end-2,-6,3,12);
         c.restore();
       }
       if(pose)pose(c);
@@ -540,8 +562,8 @@ function frame(now){
   for(const p of actors.values())drawDamage(c,p,now,scale);
   c.restore();
   for(const p of actors.values()){
-    if(p===player)continue;
-    const x=(p.x-player.x)*scale,y=(p.y-player.y)*scale;
+    if(p===camera||!p.hp)continue;
+    const x=(p.x-camera.x)*scale,y=(p.y-camera.y)*scale;
     const k=Math.min((innerWidth/2-28)/Math.abs(x),(innerHeight/2-85)/Math.abs(y));
     if(k>=1)continue;
     c.save();c.translate(innerWidth/2+x*k,innerHeight/2+y*k);c.rotate(Math.atan2(y,x));

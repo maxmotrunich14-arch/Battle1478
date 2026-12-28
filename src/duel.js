@@ -1,4 +1,6 @@
 import {arena} from './arena.js';
+import {clearRange} from './cover.js';
+import {finishRound} from './ffa.js';
 import {playerHitbox} from './units/hitbox.js';
 import {attackStats} from './progression/model.js';
 import {items} from './weapons/catalog.js';
@@ -6,13 +8,14 @@ import {createProjectileRuntime} from './weapons/projectileRuntime.js';
 import {weaponHit} from './progression/specialties.js';
 
 export const minimumDraw=items.bow.attack.projectile.minCharge;
+export const bowRange=charge=>items.bow.reach*Math.max(minimumDraw,Math.min(1,charge));
 export const drawMs=p=>attackStats(items.bow,p).duration*1000;
 export const drawCharge=(p,start,now)=>start==null?0:Math.max(0,Math.min(1,(now-start)/drawMs(p)));
 const spawns=[[-840,0,0],[840,0,Math.PI],[0,-840,Math.PI/2],[0,840,-Math.PI/2]];
 
 export function spawn(id,name){
   const [x,y,aim]=spawns[id];
-  return {id,name,x,y,aim,bones:0,radius:30,facing:x>0?-1:1,hp:20,maxHp:20,
+  return {id,name,x,y,aim,bones:0,dealt:0,radius:30,facing:x>0?-1:1,hp:20,maxHp:20,
     speed:186,damageBonus:0,armor:0,crit:0,fury:0,pierce:0,dodgeBonus:0,
     haste:0,ack:0,dodge:null,dodgeCooldown:0,skills:new Map(),traits:{},
     skillFlashes:[],burning:new Map(),spirits:[],guards:[],still:0,shieldTime:0};
@@ -28,9 +31,10 @@ export function fire(room,p,angle,now,random=Math.random){
   const runtime=createProjectileRuntime(p,random);
   runtime.charge(charge*bow.duration,bow,angle,true);
   runtime.charge(0,bow,angle,false);
-  const {damage,speed,left,pierce,angle:direction}=runtime.takeProjectile();
+  const {damage,speed,angle:direction}=runtime.takeProjectile();
+  const left=clearRange(p,direction,bowRange(charge));
   p.nextShot=now+(runtime.sad?2000:0);
-  room.arrows.push({owner:p.id,x:p.x,y:p.y,angle:direction,charge,damage,speed,left,pierce,hit:[]});
+  room.arrows.push({owner:p.id,x:p.x,y:p.y,angle:direction,charge,damage,speed,left,pierce:1,hit:[]});
   return true;
 }
 
@@ -55,6 +59,7 @@ export function reviveCopy(p,now){
 
 export function damage(room,p,amount,attacker,now){
   if(room.result||p.hp<=0||p.dodge)return false;
+  const before=p.hp;
   const guard=p.still>=.6?Math.min(75,p.traits?.guard||0):0;
   p.hp=Math.max(0,p.hp-Math.max(1,Math.round(amount*(1-(p.armor||0)/100)*
     (1-guard/100)*(p.shieldTime>0?.5:1))));
@@ -63,6 +68,14 @@ export function damage(room,p,amount,attacker,now){
     if(!p.hp){
       p.reviveAt=now+2200;
       if(room.loot.piles.length<100)room.loot.addDrop(p.x,p.y+30,1);
+    }
+    return p.hp>0;
+  }
+  if(room.ffa){
+    if(attacker!==p)attacker.dealt+=before-p.hp;
+    if(!p.hp){
+      p.drawStarted=null;
+      finishRound(room,now);
     }
     return p.hp>0;
   }

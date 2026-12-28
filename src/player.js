@@ -130,7 +130,10 @@ export function drawPlayer(c,p=player,pose,bright=false){
     for(const y of [-18,0,18])c.fillRect(y?-68:-90,y,y?45:67,4);
     c.restore();
   }
-  c.fillStyle='#060e1b99';c.beginPath();c.ellipse(0,28,24,8,0,0,TAU);c.fill();
+  if(p.hp!==0){
+    c.fillStyle='#09111c55';c.fillRect(-19,29,38,6);
+    c.fillStyle='#060d1855';c.fillRect(-14,30,28,5);
+  }
   if(pose)pose(c);
   const step=p.dodge?0:playerStep(p);
   const pixel=73/(settings.snowEnabled?22:19);

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {WebSocket} from 'ws';
-import {attachRooms} from '../rooms.js';
+import {attachRooms,resetRound} from '../rooms.js';
 import {advance,reconcile} from '../src/networkMovement.js';
-import {spawn,beginDraw,fire,stepArrows} from '../src/duel.js';
+import {spawn,beginDraw,fire,stepArrows,damage} from '../src/duel.js';
+import {finishRound} from '../src/ffa.js';
 
 test('Hunting bow respects range, rolls and stops the round on first death',()=>{
   const room={arrows:[]},a=spawn(0,'A'),b=spawn(1,'B'),c=spawn(2,'C');
@@ -41,6 +42,7 @@ test('Bow requires half draw and scales damage with its server-timed charge',()=
   assert.equal(beginDraw(p,0,2000),true);
   assert.equal(fire(room,p,0,3000,()=>.5),true);
   assert.equal(room.arrows[0].charge,.5);
+  assert.equal(room.arrows[0].left,460);
   assert.equal(room.arrows[0].damage,2.5);
   assert.equal(beginDraw(p,0,3000),true);
   fire(room,p,0,5000,()=>0);
@@ -49,7 +51,7 @@ test('Bow requires half draw and scales damage with its server-timed charge',()=
   assert.equal(beginDraw(p,0,7000),true);
 });
 
-test('Piercing arrows count each target once across frames and trigger fire talents',()=>{
+test('PvP arrows stop at the first target even when aligned',()=>{
   const room={arrows:[]},a=spawn(0,'A'),b=spawn(1,'B'),c=spawn(2,'C');
   a.traits.burn=2;
   a.damageBonus=1;
@@ -57,9 +59,60 @@ test('Piercing arrows count each target once across frames and trigger fire tale
   beginDraw(a,0,0);
   fire(room,a,0,2000,()=>.5);
   for(let i=0;i<40;i++)stepArrows(room,[a,b,c],1/30,2000+i*33);
-  assert.deepEqual([b.hp,c.hp],[14,14]);
-  assert.deepEqual(room.impacts.map(h=>h.seed),[1,2]);
-  assert.equal(a.burning.size,2);
+  assert.deepEqual([b.hp,c.hp],[14,20]);
+  assert.deepEqual(room.impacts.map(h=>h.seed),[1]);
+  assert.equal(a.burning.size,1);
+  assert.equal(room.arrows.length,0);
+});
+
+test('Cover blocks walking, rolls and arrows, including a long simulation step',()=>{
+  const a=spawn(0,'A'),b=spawn(1,'B'),room={arrows:[]};
+  a.y=b.y=-180;a.x=-460;b.x=0;
+  advance(a,1,0,100);
+  assert.equal(a.x,-450);
+  advance(a,1,0,100,true);
+  assert.equal(a.x,-450);
+  advance(a,1,0,65);
+  beginDraw(a,0,0);
+  fire(room,a,0,2000,()=>.5);
+  assert.equal(room.arrows[0].left,30);
+  stepArrows(room,[a,b],2,4000);
+  assert.equal(room.arrows.length,0);
+  assert.equal(b.hp,20);
+});
+
+test('FFA: five rounds, one life each, no overkill and no match winner',()=>{
+  const players=[0,1,2,3].map(i=>spawn(i,`P${i}`));
+  const room={ffa:true,round:0,members:new Set(players.map(player=>({player})))};
+  const [a,b,c,d]=players;
+  for(let i=1;i<=5;i++){
+    resetRound(room,i*10000);
+    assert.deepEqual(players.map(p=>[p.x,p.y]),[[-840,0],[840,0],[0,-840],[0,840]]);
+    assert.ok(players.every(p=>p.hp===20));
+    damage(room,b,30,a,i*10000);
+    assert.equal(beginDraw(b,0,i*10000),false);
+    damage(room,b,10,a,i*10000);
+    damage(room,c,20,d,i*10000);
+    assert.equal(room.result,null);
+    damage(room,d,20,a,i*10000);
+    assert.equal(room.result.final,i===5);
+    assert.equal(room.result.winner,undefined);
+    assert.deepEqual(room.result.scores.map(s=>s.dealt),[40*i,0,0,20*i]);
+    assert.equal(room.result.until,i===5?null:i*10000+4000);
+  }
+});
+
+test('FFA never resets to training after disconnects',()=>{
+  const members=[0,1,2,3].map(i=>({player:spawn(i,'P')}));
+  const room={ffa:true,round:0,members:new Set(members)};
+  resetRound(room,0);
+  for(const ws of members.slice(1)){
+    room.members.delete(ws);
+    finishRound(room,100);
+  }
+  assert.equal(room.result.final,true);
+  assert.equal(room.result.scores.length,4);
+  assert.equal(room.copy,null);
 });
 
 test('Delayed snapshots preserve local movement and do not replay acknowledged steps',()=>{
