@@ -90,8 +90,16 @@ function enter(type,code){
   storage.write('arena-nick',name);
   sfx.unlock();
   $('error').textContent='';
-  send({type,name,code,title:$('title').value.trim(),ffa:$('ffa').checked});
+  const mode=$('mode').value;
+  send({type,name,code,title:$('title').value.trim(),solo:mode==='solo',
+    ffa:mode==='ffa3'||mode==='ffa4',capacity:mode==='ffa3'?3:4});
 }
+$('mode').onchange=()=>{
+  const solo=$('mode').value==='solo';
+  $('title-label').hidden=solo;
+  $('create').querySelector('button').textContent=solo?'Начать тренировку':'Создать комнату';
+};
+$('mode').onchange();
 $('create').onsubmit=e=>{e.preventDefault();enter('create')};
 $('join').onsubmit=e=>{e.preventDefault();enter('join',$('code').value.trim().toUpperCase())};
 $('leave').onclick=()=>send({type:'leave'});
@@ -110,8 +118,9 @@ function showList({list,capacity}){
     row.className='row';
     const title=document.createElement('strong'),count=document.createElement('span'),button=document.createElement('button');
     title.textContent=(r.ffa?'FFA · ':'')+r.title;
-    count.textContent=`${r.count}/${capacity}`;
-    button.disabled=r.count>=capacity;
+    const limit=r.capacity??capacity;
+    count.textContent=`${r.count}/${limit}`;
+    button.disabled=r.count>=limit;
     button.textContent=button.disabled?'Занято':'Войти';
     button.onclick=()=>enter('join',r.code);
     row.append(title,count,button);
@@ -127,7 +136,9 @@ function receive(m){
     document.activeElement?.blur();
     $('lobby').hidden=true;
     $('hud').hidden=false;
-    $('room').textContent=m.title;
+    $('room').textContent=m.solo?'Соло с копией':m.title;
+    $('invite').hidden=!!m.solo;
+    $('size').hidden=!!m.solo;
     $('invite').textContent=`Код: ${m.code}`;
     $('size').textContent='';
   }
@@ -155,7 +166,7 @@ function receive(m){
     refreshBag(hp,maxHp,bones,healed);
     $('result').hidden=!!m.round&&!m.result;
     if(!m.round){
-      $('result').textContent=`FFA · Ожидаем игроков ${m.players.length}/4\n5 раундов · одна жизнь в каждом`;
+      $('result').textContent=`FFA · Ожидаем игроков ${m.players.length}/${room.capacity}\n${rounds} раундов · одна жизнь в каждом`;
     }else if(room.ffa&&m.result){
       const title=m.result.final?'Матч завершён':`Раунд ${m.round} завершён`;
       const rows=m.result.scores.map(s=>`${s.name}${s.id===room.id?' (вы)':''}  ·  ${s.dealt}`).join('\n');

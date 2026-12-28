@@ -14,8 +14,15 @@
       <div>
         <label>Имя игрока<input id="nick" maxlength="16" autocomplete="nickname" placeholder="Введите имя"></label>
         <form id="create">
-          <label>Название комнаты<input id="title" maxlength="28" placeholder="Моя арена"></label>
-          <label class="ffa"><input id="ffa" type="checkbox">FFA · 4 игрока · 5 раундов · 1 жизнь</label>
+          <label>Режим игры
+            <select id="mode">
+              <option value="arena">Арена · до 4 игроков</option>
+              <option value="solo">Соло с копией</option>
+              <option value="ffa3">FFA · 3 игрока · 5 раундов</option>
+              <option value="ffa4">FFA · 4 игрока · 5 раундов</option>
+            </select>
+          </label>
+          <label id="title-label">Название комнаты<input id="title" maxlength="28" placeholder="Моя арена"></label>
           <button class="primary">Создать комнату</button>
         </form>
         <form id="join">

@@ -158,13 +158,21 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   }
   const send=(ws,type,data={})=>ws.send(JSON.stringify({type,name:'Игрок',...data}));
   const [host,guest,b,c,extra]=await Promise.all(Array.from({length:5},connect));
-  send(host,'create');
-  const {code}=await wait(host,'joined');
+  send(host,'create',{solo:true});
+  const training=await wait(host,'joined');
+  assert.equal(training.capacity,1);
   const solo=await wait(host,'state');
   assert.equal(solo.players.length,1);
   assert.equal(solo.copy.x,solo.players[0].x+260);
   assert.equal(solo.copy.hp,20);
   assert.equal(solo.mobs,undefined);
+  send(extra,'join',{code:training.code});
+  assert.equal((await wait(extra,'error')).text,'Комната не найдена');
+  send(host,'leave');
+  await wait(host,'left');
+  send(host,'create');
+  const {code}=await wait(host,'joined');
+  assert.equal((await wait(host,'state')).copy,null);
   for(const ws of [guest,b,c]){
     send(ws,'join',{code});
     await wait(ws,'joined');
@@ -196,4 +204,25 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   await empty;
   send(extra,'join',{code});
   assert.equal((await wait(extra,'error')).text,'Комната не найдена');
+  for(const capacity of [3,4]){
+    const group=[host,guest,b,extra].slice(0,capacity);
+    send(host,'create',{ffa:true,capacity});
+    const info=await wait(host,'joined');
+    assert.equal(info.capacity,capacity);
+    for(const ws of group.slice(1)){
+      assert.equal((await wait(host,'state')).round,0);
+      send(ws,'join',{code:info.code});
+      await wait(ws,'joined');
+    }
+    const start=await wait(host,'state',m=>m.round===1);
+    assert.equal(start.copy,null);
+    assert.equal(start.players.length,capacity);
+    if(capacity===3){
+      start.players.forEach((p,i)=>{
+        const q=start.players[(i+1)%3];
+        assert.ok(Math.abs(Math.hypot(p.x-q.x,p.y-q.y)-840*Math.sqrt(3))<.001);
+      });
+    }
+    await Promise.all(group.map(ws=>{send(ws,'leave');return wait(ws,'left')}));
+  }
 });

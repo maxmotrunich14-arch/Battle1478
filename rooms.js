@@ -19,8 +19,13 @@ export function resetRound(room,now){
   for(const ws of room.members){
     const p=ws.player;
     p.healed=false;
-    const {x,y,aim}=spawn(room.members.size===1?0:p.id,p.name);
-    if(room.members.size===1)room.copy=spawnCopy(x,y);
+    let {x,y,aim}=spawn(room.members.size===1?0:p.id,p.name);
+    if(room.ffa&&room.capacity===3){
+      aim=p.id*2*Math.PI/3;
+      x=-840*Math.cos(aim);
+      y=-840*Math.sin(aim);
+    }
+    if(room.solo)room.copy=spawnCopy(x,y);
     for(const skill of p.skills.values())skill.wait=0;
     ws.archers=[];
     Object.assign(p,{x,y,aim,radius:30,facing:x>0?-1:1,hp:p.maxHp,ack:0,dodge:null,
@@ -69,8 +74,8 @@ export function attachRooms(server){
     sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws));
   });
   function lobby(){
-    const list=Array.from(rooms.values()).filter(r=>!r.ffa||!r.round)
-      .map(r=>({code:r.code,title:r.title,count:r.members.size,ffa:r.ffa}));
+    const list=Array.from(rooms.values()).filter(r=>!r.solo&&(!r.ffa||!r.round))
+      .map(r=>({code:r.code,title:r.title,count:r.members.size,ffa:r.ffa,capacity:r.capacity}));
     for(const ws of sockets.clients)if(!ws.room)send(ws,{type:'list',list,capacity});
   }
   function leave(ws){
@@ -158,13 +163,15 @@ export function attachRooms(server){
         do{code=randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code));
         room={code,title:clean(m.title,28)||`Арена: ${name}`,members:new Set(),round:0,arrows:[],arrowId:0};
         initLoot(room);
-        room.ffa=m.ffa===true;
+        room.solo=m.solo===true;
+        room.ffa=!room.solo&&m.ffa===true;
+        room.capacity=room.solo?1:room.ffa&&m.capacity===3?3:capacity;
         rooms.set(code,room);
       }
-      if(!room)return error('Комната не найдена');
+      if(!room||(room.solo&&m.type==='join'))return error('Комната не найдена');
       if(room.ffa&&room.round)return error('Матч FFA уже начался');
       if(room.result)return error('Раунд завершён. Войдите через несколько секунд.');
-      if(room.members.size>=capacity)return error('Комната заполнена');
+      if(room.members.size>=room.capacity)return error('Комната заполнена');
       let id=0;
       while([...room.members].some(w=>w.player.id===id))id++;
       ws.player=spawn(id,name);
@@ -176,8 +183,8 @@ export function attachRooms(server){
       ws.credit=100;
       ws.lastMove=now;
       room.members.add(ws);
-      if(room.ffa?room.members.size===capacity:room.members.size<=2)resetRound(room,now);
-      send(ws,{type:'joined',code:room.code,title:room.title,id,capacity,ffa:room.ffa});
+      if(room.ffa?room.members.size===room.capacity:room.members.size<=2)resetRound(room,now);
+      send(ws,{type:'joined',code:room.code,title:room.title,id,capacity:room.capacity,ffa:room.ffa,solo:room.solo});
       lobby();
     });
   });
