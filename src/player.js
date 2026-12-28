@@ -122,7 +122,7 @@ function drawHero(c,step,hurt){
 
 export const characterPixel=4.5;
 export const characterHeight=78;
-export function drawPlayer(c,p=player){
+export function drawPlayer(c,p=player,pose,bright=false){
   c.save();c.translate(p.x,p.y);
   if(p.dodge){
     c.save();c.rotate(Math.atan2(p.dodge.y,p.dodge.x));
@@ -131,6 +131,7 @@ export function drawPlayer(c,p=player){
     c.restore();
   }
   c.fillStyle='#060e1b99';c.beginPath();c.ellipse(0,28,24,8,0,0,TAU);c.fill();
+  if(pose)pose(c);
   const step=p.dodge?0:playerStep(p);
   const pixel=73/(settings.snowEnabled?22:19);
   c.translate(0,34-8*pixel);
@@ -143,8 +144,15 @@ export function drawPlayer(c,p=player){
   const flash=Math.min(1,p.hurtFlash/HURT_FADE);
   if(flash>0){
     c.save();
-    c.globalAlpha=flash;
+    c.globalAlpha*=flash;
     drawHero(c,step,true);
+    c.restore();
+  }
+  if(bright){
+    c.save();
+    c.globalCompositeOperation='lighter';
+    drawHero(c,step,false);
+    drawHero(c,step,false);
     c.restore();
   }
   c.restore();

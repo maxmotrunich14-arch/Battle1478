@@ -1,5 +1,4 @@
 import {arena} from './arena.js';
-import {killMob} from './roomLoot.js';
 import {playerHitbox} from './units/hitbox.js';
 import {attackStats} from './progression/model.js';
 import {items} from './weapons/catalog.js';
@@ -42,16 +41,29 @@ export function beginDraw(p,angle,now){
   return true;
 }
 
+export function spawnCopy(x,y){
+  return {...spawn(1,'Копия'),id:-1,copy:true,x:x+260,y,reviveAt:0};
+}
+
+export function reviveCopy(p,now){
+  if(!p.hp&&now>=p.reviveAt){
+    p.hp=p.maxHp;
+    p.hurtFlash=0;
+    p.reviveAt=0;
+  }
+}
+
 export function damage(room,p,amount,attacker,now){
   if(room.result||p.hp<=0||p.dodge)return false;
-  const before=p.hp;
   const guard=p.still>=.6?Math.min(75,p.traits?.guard||0):0;
   p.hp=Math.max(0,p.hp-Math.max(1,Math.round(amount*(1-(p.armor||0)/100)*
     (1-guard/100)*(p.shieldTime>0?.5:1))));
   p.hurtFlash=.24;
-  if(p.mob){
-    p.fearMeter.damage(before,p.hp);
-    if(!p.hp)killMob(room,p,attacker);
+  if(p.copy){
+    if(!p.hp){
+      p.reviveAt=now+2200;
+      if(room.loot.piles.length<100)room.loot.addDrop(p.x,p.y+30,1);
+    }
     return p.hp>0;
   }
   if(!p.hp){
@@ -102,7 +114,7 @@ export function stepArrows(room,players,dt,now){
         room.impactId=(room.impactId??0)+1;
         (room.impacts??=[]).push({x:a.x+dx*hit.t,y:a.y+dy*hit.t,
           footX:target.x,footY:target.y+28,angle:a.angle,seed:room.impactId,
-          damage:hp-target.hp,lethal:target.hp===0});
+          targetId:target.id,damage:hp-target.hp,lethal:target.hp===0});
       }
       if(room.result)return;
       if(--a.pierce<=0)break;

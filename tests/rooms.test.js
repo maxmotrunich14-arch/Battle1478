@@ -107,6 +107,11 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   const [host,guest,b,c,extra]=await Promise.all(Array.from({length:5},connect));
   send(host,'create');
   const {code}=await wait(host,'joined');
+  const solo=await wait(host,'state');
+  assert.equal(solo.players.length,1);
+  assert.equal(solo.copy.x,solo.players[0].x+260);
+  assert.equal(solo.copy.hp,20);
+  assert.equal(solo.mobs,undefined);
   for(const ws of [guest,b,c]){
     send(ws,'join',{code});
     await wait(ws,'joined');
@@ -115,6 +120,7 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   assert.equal((await wait(extra,'error')).text,'Комната заполнена');
   const initial=await wait(guest,'state');
   assert.equal(initial.players.length,4);
+  assert.equal(initial.copy,null);
   send(host,'talents');
   const catalog=await wait(host,'talents');
   assert.equal(catalog.data.points,0);

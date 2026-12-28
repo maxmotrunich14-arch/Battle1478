@@ -1,8 +1,8 @@
 import {randomBytes} from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
 import {advance} from './src/networkMovement.js';
-import {initLoot,dropBone,collect,stepMobs,heal} from './src/roomLoot.js';
-import {beginDraw,fire,spawn,stepArrows,damage,drawCharge} from './src/duel.js';
+import {initLoot,dropBone,collect,heal} from './src/roomLoot.js';
+import {beginDraw,fire,spawn,stepArrows,damage,drawCharge,spawnCopy,reviveCopy} from './src/duel.js';
 import {createShooter} from './src/shooter.js';
 import {weapons} from './src/units/catalog.js';
 import {dodgeRules} from './src/mobility.js';
@@ -11,14 +11,14 @@ import {updateSkills} from './src/progression/skills.js';
 const capacity=4,step=1/30;
 function resetRound(room,now){
   room.round++;
-  room.mobs=[];
-  room.nextSpawn=now+1500;
+  room.copy=null;
   room.arrows=[];
   room.result=null;
   for(const ws of room.members){
     const p=ws.player;
     p.healed=false;
-    const {x,y,aim}=spawn(p.id,p.name);
+    const {x,y,aim}=spawn(room.members.size===1?0:p.id,p.name);
+    if(room.members.size===1)room.copy=spawnCopy(x,y);
     for(const skill of p.skills.values())skill.wait=0;
     ws.archers=[];
     Object.assign(p,{x,y,aim,radius:30,facing:x>0?-1:1,hp:p.maxHp,ack:0,dodge:null,
@@ -66,7 +66,7 @@ export function attachRooms(server){
     sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws));
   });
   function lobby(){
-    const list=Array.from(rooms.values(),r=>({code:r.code,title:r.title,count:r.members.size,skeletons:r.skeletons}));
+    const list=Array.from(rooms.values(),r=>({code:r.code,title:r.title,count:r.members.size}));
     for(const ws of sockets.clients)if(!ws.room)send(ws,{type:'list',list,capacity});
   }
   function leave(ws){
@@ -146,7 +146,6 @@ export function attachRooms(server){
         do{code=randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code));
         room={code,title:clean(m.title,28)||`Арена: ${name}`,members:new Set(),round:0,arrows:[],arrowId:0};
         initLoot(room);
-        room.skeletons=m.skeletons===true;
         rooms.set(code,room);
       }
       if(!room)return error('Комната не найдена');
@@ -180,9 +179,9 @@ export function attachRooms(server){
       const players=Array.from(room.members,ws=>ws.player);
       if(!room.result){
         collect(room,players,now);
-        stepMobs(room,players,step,now,damage);
+        if(room.copy)reviveCopy(room.copy,now);
       }
-      const targetsInRoom=players.concat(room.mobs);
+      const targetsInRoom=room.copy?[...players,room.copy]:players;
       stepArrows(room,targetsInRoom,step,now);
       for(const p of players){
         p.drawCharge=drawCharge(p,p.drawStarted,now);
@@ -199,12 +198,11 @@ export function attachRooms(server){
       }
       const result=room.result?{...room.result,seconds:Math.ceil((room.result.until-now)/1000)}:null;
       const statePlayers=players.map(serialisePlayer);
-      const mobs=room.mobs.filter(u=>u.hp).map(({x,y,hp,maxHp,facing,holding,attackTimer})=>
-        ({x,y,hp,maxHp,facing,holding,attackTimer}));
+      const copy=room.copy&&serialisePlayer(room.copy);
       const piles=room.loot.piles.map(({x,y,amount})=>({x,y,amount}));
       for(const arrow of room.arrows)arrow.id??=++room.arrowId;
       for(const ws of room.members)send(ws,{type:'state',players:statePlayers,round:room.round,
-        arrows:room.arrows,result,mobs,piles,impacts:room.impacts});
+        arrows:room.arrows,result,copy,piles,impacts:room.impacts});
       room.impacts=undefined;
     }
   },1000*step);

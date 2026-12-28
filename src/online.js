@@ -1,10 +1,7 @@
 import './style.css';
 import './online.css';
 import {drawPile} from './boneCurrency.js';
-import skeletonUrl from '../art/units/infantry-texture.png';
-import bladeUrl from '../art/units/blade-texture.png';
-const skeleton=new Image(),blade=new Image();
-skeleton.src=skeletonUrl;blade.src=bladeUrl;
+import {drawReaction,drawDamage,drawHealth} from './hitReaction.js';
 import {items} from './weapons/catalog.js';
 import {sketch} from './itemArt.js';
 import {createUpgradeWheel} from './upgrades.js';
@@ -89,7 +86,7 @@ function enter(type,code){
   storage.write('arena-nick',name);
   sfx.unlock();
   $('error').textContent='';
-  send({type,name,code,title:$('title').value.trim(),skeletons:$('skeletons').checked});
+  send({type,name,code,title:$('title').value.trim()});
 }
 $('create').onsubmit=e=>{e.preventDefault();enter('create')};
 $('join').onsubmit=e=>{e.preventDefault();enter('join',$('code').value.trim().toUpperCase())};
@@ -108,7 +105,7 @@ function showList({list,capacity}){
     const row=document.createElement('div');
     row.className='row';
     const title=document.createElement('strong'),count=document.createElement('span'),button=document.createElement('button');
-    title.textContent=r.title+(r.skeletons?' · ☠':'');
+    title.textContent=r.title;
     count.textContent=`${r.count}/${capacity}`;
     button.disabled=r.count>=capacity;
     button.textContent=button.disabled?'Занято':'Войти';
@@ -145,7 +142,6 @@ function receive(m){
       resetInput();
     }
     room.result=m.result;
-    room.mobs=m.mobs;
     room.piles=m.piles;
     const {bones,hp,maxHp,healed}=m.players.find(p=>p.id===room.id);
     $('heal').disabled=!!m.result||bones<3||hp>=maxHp||!!healed;
@@ -160,16 +156,26 @@ function receive(m){
     }
     const size=`${m.players.length}/${room.capacity}`;
     if($('size').textContent!==size)$('size').textContent=size;
-    for(const id of actors.keys())if(!m.players.some(p=>p.id===id))actors.delete(id);
-    for(const p of m.players){
+    const bodies=m.copy?[...m.players,m.copy]:m.players;
+    for(const id of actors.keys())if(!bodies.some(p=>p.id===id))actors.delete(id);
+    for(const p of bodies){
       if(!actors.has(p.id)){
         const actor=p.id===room.id?player:{speed:186,hurtFlash:0};
-        actors.set(p.id,Object.assign(actor,p,{walk:0,vx:0,vy:0}));
+        actors.set(p.id,Object.assign(actor,p,{walk:0,vx:0,vy:0,reaction:null,reborn:null}));
       }
       const actor=actors.get(p.id);
       if(actor.hp>p.hp){
-        actor.hurtFlash=.24;
+        actor.hurtFlash=.16;
+        const hit=m.impacts?.find(h=>h.targetId===p.id);
+        if(hit){
+          actor.reaction={...hit,start:performance.now(),before:actor.hp};
+          if(actor!==player)sfx.dummyHit(p.x,p.y,player);
+        }
         if(actor===player)sfx.heroHurt();
+      }
+      if(!actor.hp&&p.hp){
+        actor.reaction=null;
+        actor.reborn=performance.now();
       }
       actor.hp=p.hp;
       actor.maxHp=p.maxHp;
@@ -391,7 +397,7 @@ $('shoot').onpointerdown=e=>{
   $('shoot').setPointerCapture(e.pointerId);
   aimTouch={id:e.pointerId,x:e.clientX,y:e.clientY};
   let nearest=Infinity;
-  for(const p of [...actors.values(),...(room.mobs??[])]){
+  for(const p of actors.values()){
     if(p===player||!p.hp)continue;
     const dx=p.x-player.x,dy=p.y-player.y,d=Math.hypot(dx,dy);
     if(d<nearest){nearest=d;aim=Math.atan2(dy,dx)}
@@ -487,40 +493,34 @@ function frame(now){
     drawPile(c,{...pile,angles:[-.6,.7,0,1,-1,.2],phase:pile.x},now/1000);
     c.fillStyle='#ffe8ae';c.font='bold 16px monospace';c.fillText('×'+pile.amount,pile.x+15,pile.y-10);
   }
-  for(const u of room?.mobs??[]){
-    c.save();c.translate(u.x,u.y);c.scale(u.facing,1);
-    if(skeleton.naturalWidth)c.drawImage(skeleton,-26,-55,52,89);
-    c.fillStyle='#251620';c.fillRect(-26,-67,52,6);
-    c.fillStyle=u.holding?'#ffc245':'#eb5555';c.fillRect(-26,-67,52*u.hp/u.maxHp,6);
-    c.translate(19,-6);c.rotate(u.holding?-.8:u.attackTimer>1?1.4:.45);
-    if(blade.naturalWidth)c.drawImage(blade,-8,-44,16,56);
-    c.restore();
-  }
   for(const p of [...actors.values()].sort((a,b)=>a.y-b.y)){
     const angle=p===player?aim:p.target.aim;
     if(!p.dodge)p.facing=Math.cos(angle)<0?-1:1;
     c.save();
-    if(!p.hp)c.globalAlpha=.35;
-    drawPlayer(c,p);
+    const pose=drawReaction(c,p,now,drawPlayer);
     if(!p.dodge&&p.hp){
-      c.save();c.translate(p.x,p.y);c.rotate(angle);
+      c.save();c.translate(p.x,p.y);
       if(p===player&&drawLocalStart){
+        c.save();c.rotate(angle);
         c.strokeStyle='#ffdf98b0';c.setLineDash([12,9]);
         c.beginPath();c.moveTo(50,0);c.lineTo(550,0);c.stroke();c.setLineDash([]);
+        c.restore();
       }
+      if(pose)pose(c);
+      c.rotate(angle);
       const charge=p===player?(drawLocalStart?drawCharge(p,drawLocalStart,now):0):p.drawCharge;
       drawBow(c,{id:'bow'},charge>0?charge:null);
       c.restore();
       if(charge)drawBowCharge(c,{x:p.x,y:p.y+15},charge,minimumDraw);
     }
     c.restore();
+    if(!p.hp)continue;
     c.save();
     c.translate(p.x,p.y-64);
     c.scale(1/scale,1/scale);
-    c.fillStyle='#160f19';c.fillRect(-34,3,68,9);
-    c.fillStyle=p===player?'#74edab':'#ff505a';c.fillRect(-32,5,64*p.hp/p.maxHp,5);
+    drawHealth(c,p,now,p===player);
     c.textAlign='center';c.font='bold 14px system-ui';
-    c.fillStyle=colors[p.id];c.strokeStyle='#080c15';c.lineWidth=4;
+    c.fillStyle=p.copy?'#ffd8a0':colors[p.id];c.strokeStyle='#080c15';c.lineWidth=4;
     const label=p.target.name+(p===player?' · Вы':'')+` · ${p.hp}`;
     c.strokeText(label,0,0);c.fillText(label,0,0);
     c.restore();
@@ -537,6 +537,7 @@ function frame(now){
     drawArrow(c,{angle:a.angle,x:tip.x-22*a.nx,y:tip.y+8-22*a.ny});
   }
   room?.effects?.air(c,now);
+  for(const p of actors.values())drawDamage(c,p,now,scale);
   c.restore();
   for(const p of actors.values()){
     if(p===player)continue;
@@ -544,7 +545,7 @@ function frame(now){
     const k=Math.min((innerWidth/2-28)/Math.abs(x),(innerHeight/2-85)/Math.abs(y));
     if(k>=1)continue;
     c.save();c.translate(innerWidth/2+x*k,innerHeight/2+y*k);c.rotate(Math.atan2(y,x));
-    c.fillStyle=colors[p.id];c.beginPath();c.moveTo(11,0);c.lineTo(-8,-8);c.lineTo(-4,0);c.lineTo(-8,8);c.fill();
+    c.fillStyle=p.copy?'#ffd8a0':colors[p.id];c.beginPath();c.moveTo(11,0);c.lineTo(-8,-8);c.lineTo(-4,0);c.lineTo(-8,8);c.fill();
     c.restore();
   }
   if(stick){

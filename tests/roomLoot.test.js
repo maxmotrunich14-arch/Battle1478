@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn,damage,stepArrows} from '../src/duel.js';
-import {initLoot,spawnMob,dropBone,collect,heal,stepMobs} from '../src/roomLoot.js';
+import {spawn,spawnCopy,reviveCopy,stepArrows} from '../src/duel.js';
+import {initLoot,dropBone,collect,heal} from '../src/roomLoot.js';
 
 test('Dropped bones transfer once and healing costs three bones once per round',()=>{
   const room={},p=spawn(0,'A'),q=spawn(1,'B');
@@ -20,17 +20,20 @@ test('Dropped bones transfer once and healing costs three bones once per round',
   q.hp=8;heal(q);assert.equal(q.hp,8);
 });
 
-test('Skeleton approaches, dies to arrow and leaves collectible loot without ending PvP',()=>{
-  const room={skeletons:true,arrows:[],nextSpawn:10000},p=spawn(0,'A');
+test('Training copy dies, drops a bone and revives without ending the round',()=>{
+  const room={arrows:[]},p=spawn(0,'A');
   initLoot(room);
-  const u=spawnMob(room,p);
-  u.x=p.x+400;u.y=p.y;
-  stepMobs(room,[p],.1,100,damage);
-  assert.ok(u.x<p.x+400);
+  const u=spawnCopy(p.x,p.y);
+  assert.equal(u.hp,20);
   room.arrows.push({owner:p.id,x:p.x,y:p.y,angle:0,left:500,speed:500,damage:20,pierce:1,hit:[]});
   stepArrows(room,[p,u],1,200);
   assert.equal(u.hp,0);
   assert.ok(!room.result);
   p.x=u.x;collect(room,[p],300);
-  assert.ok(p.bones>=1&&p.bones<=3);
+  assert.equal(p.bones,1);
+  assert.equal(room.impacts[0].targetId,u.id);
+  reviveCopy(u,2399);
+  assert.equal(u.hp,0);
+  reviveCopy(u,2400);
+  assert.equal(u.hp,20);
 });
