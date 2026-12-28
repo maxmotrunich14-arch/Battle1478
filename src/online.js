@@ -8,6 +8,7 @@ import {createUpgradeWheel} from './upgrades.js';
 import {buildArena,drawGates,drawFires,worldScale} from './arena.js';
 import {drawPlayer,player} from './player.js';
 import {storage} from './settings.js';
+import {showIntro} from './intro.js';
 import {advance,reconcile} from './networkMovement.js';
 import {drawBow,drawBowCharge} from './weapons/visuals/bow.js';
 import {drawWeapon as drawArcher} from './allies.js';
@@ -280,6 +281,7 @@ function connect(attempt=1){
   };
 }
 $('retry').onclick=()=>connect();
+if(import.meta.env.VITE_SHOW_INTRO!=='false')showIntro();
 connect();
 
 function resetInput(){
@@ -496,7 +498,7 @@ function frame(now){
   c.fillStyle='#090d16';c.fillRect(0,0,innerWidth,innerHeight);
   c.save();
   c.translate(innerWidth/2,innerHeight/2);
-  const scale=room?Math.min(1.1,Math.max(.58,innerWidth/1350)):.64;
+  const scale=room?Math.min(1.1,Math.max(.58,innerWidth/1350))/1.7:.64;
   c.scale(scale,scale);
   const camera=room?.ffa&&!player.hp&&!room.result?
     [...actors.values()].find(p=>p.hp)||player:player;
@@ -538,7 +540,7 @@ function frame(now){
     c.restore();
     if(!p.hp)continue;
     c.save();
-    c.translate(p.x,p.y-64);
+    c.translate(p.x,p.y-48-13/scale);
     c.scale(1/scale,1/scale);
     drawHealth(c,p,now,p===player);
     c.textAlign='center';c.font='bold 14px system-ui';
