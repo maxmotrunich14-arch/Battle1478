@@ -17,7 +17,7 @@ export function spawn(id,name){
   const [x,y,aim]=spawns[id];
   return {id,name,x,y,aim,bones:0,dealt:0,radius:30,facing:x>0?-1:1,hp:20,maxHp:20,
     speed:186,damageBonus:0,armor:0,crit:0,fury:0,pierce:0,dodgeBonus:0,
-    haste:0,ack:0,dodge:null,dodgeCooldown:0,skills:new Map(),traits:{},
+    haste:0,ack:0,dodgeId:'dash',dodge:null,dodgeCooldown:0,skills:new Map(),traits:{},
     skillFlashes:[],burning:new Map(),spirits:[],guards:[],still:0,shieldTime:0};
 }
 

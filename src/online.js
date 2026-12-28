@@ -18,7 +18,8 @@ import {createImpacts} from './impacts.js';
 import {drawCharge,minimumDraw,bowRange} from './duel.js';
 import {drawWalls,clearRange} from './cover.js';
 import {rounds} from './ffa.js';
-import {dodgeRules,dodgeCharge} from './mobility.js';
+import {dodgeRules} from './mobility.js';
+import {drawDodgeHud} from './dodgeHud.js';
 import {sfx} from './audio.js';
 import {drawSkills} from './progression/skills.js';
 
@@ -213,6 +214,7 @@ function receive(m){
       actor.pierce=p.pierce||0;
       actor.haste=p.haste||0;
       actor.dodgeBonus=p.dodgeBonus||0;
+      actor.dodgeId=p.dodgeId||'dash';
       actor.archerCount=p.archerCount||0;
       actor.skills=new Map(p.skills||[]);
       actor.traits=p.traits||{};
@@ -503,6 +505,7 @@ function frame(now){
   for(const p of actors.values()){
     p.hurtFlash=Math.max(0,p.hurtFlash-dt);
     if(p===player)continue;
+    p.dodgeCooldown=Math.max(0,(p.dodgeCooldown||0)-dt);
     const t=p.target,k=1-Math.exp(-22*dt),x=(t.x-p.x)*k,y=(t.y-p.y)*k;
     p.x+=x;p.y+=y;p.facing=t.facing;
     p.vx=x/(dt||1);p.vy=y/(dt||1);
@@ -553,18 +556,6 @@ function frame(now){
     c.restore();
     if(!p.hp)continue;
     c.save();
-    c.translate(p.x,p.y);
-    const cooldown=dodgeCharge(p.dodgeCooldown,p.dodgeBonus);
-    c.lineWidth=3/scale;
-    c.strokeStyle='#d8e5e777';
-    c.beginPath();c.arc(0,0,47/scale,0,Math.PI*2);c.stroke();
-    if(cooldown>0){
-      c.strokeStyle=cooldown>=1?'#9ef7dbdd':'#c6d7e6a0';
-      c.lineCap='round';
-      c.beginPath();c.arc(0,0,47/scale,-Math.PI/2,-Math.PI/2+Math.PI*2*cooldown);c.stroke();
-    }
-    c.restore();
-    c.save();
     c.translate(p.x,p.y-48-13/scale);
     c.scale(1/scale,1/scale);
     drawHealth(c,p,now,p===player);
@@ -576,13 +567,8 @@ function frame(now){
     c.save();
     c.translate(p.x,p.y-90/scale);
     c.scale(1/scale,1/scale);
-    for(let slot=0;slot<3;slot++){
-      const x=(slot-1)*27;
-      c.fillStyle='#09111c66';c.strokeStyle='#e6e5df88';c.lineWidth=1.5;
-      c.beginPath();c.arc(x,0,9,0,Math.PI*2);c.fill();c.stroke();
-      c.strokeStyle='#ffffff2b';c.lineWidth=1;
-      c.beginPath();c.arc(x,0,5,0,Math.PI*2);c.stroke();
-    }
+    const cooldown=p===player?Math.max(0,(rollReady-now)/1000):p.dodgeCooldown||0;
+    drawDodgeHud(c,{cooldown,bonus:p.dodgeBonus||0,type:p.dodgeId,active:!!p.dodge,showDodge:!p.copy,now});
     c.restore();
     drawSkills(c,p);
     for(const ally of p.target.archers||[]){
