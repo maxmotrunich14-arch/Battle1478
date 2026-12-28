@@ -24,6 +24,8 @@ test('Hunting bow respects range, rolls and stops the round on first death',()=>
   fire(room,a,0,7000,()=>.5);
   stepArrows(room,players,2,9000);
   assert.deepEqual(players.map(p=>p.hp),[20,0,15]);
+  assert.equal(room.impacts.length,2);
+  assert.equal(room.impacts[1].footX,b.x);
   assert.equal(room.result.winner,0);
   assert.equal(room.result.loser,1);
   beginDraw(a,0,14000);
@@ -55,6 +57,7 @@ test('Piercing arrows count each target once across frames and trigger fire tale
   fire(room,a,0,2000,()=>.5);
   for(let i=0;i<40;i++)stepArrows(room,[a,b,c],1/30,2000+i*33);
   assert.deepEqual([b.hp,c.hp],[14,14]);
+  assert.deepEqual(room.impacts.map(h=>h.seed),[1,2]);
   assert.equal(a.burning.size,2);
 });
 

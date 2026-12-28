@@ -16,6 +16,7 @@ import {drawBow,drawBowCharge} from './weapons/visuals/bow.js';
 import {drawWeapon as drawArcher} from './allies.js';
 import {drawArrow} from './weapons/visuals/arrow.js';
 import {syncArrows,arrowTip} from './arrowMotion.js';
+import {createImpacts} from './impacts.js';
 import {drawCharge,minimumDraw} from './duel.js';
 import {dodgeRules} from './mobility.js';
 import {sfx} from './audio.js';
@@ -134,9 +135,11 @@ function receive(m){
       resetRound();
       room.round=m.round;
       room.arrows=new Map();
+      room.effects=createImpacts();
       aim=sentAim=m.players.find(p=>p.id===room.id).aim;
     }
     syncArrows(room.arrows,m.arrows,performance.now());
+    for(const hit of m.impacts??[])room.effects.add(hit,performance.now());
     if(m.result&&!room.result){
       closeTalents();
       resetInput();
@@ -479,6 +482,7 @@ function frame(now){
   c.drawImage(map,-900,-900,1800,1800);
   drawGates(c);drawFires(c,now/1000);
   c.restore();
+  room?.effects?.ground(c,now);
   for(const pile of room?.piles??[]){
     drawPile(c,{...pile,angles:[-.6,.7,0,1,-1,.2],phase:pile.x},now/1000);
     c.fillStyle='#ffe8ae';c.font='bold 16px monospace';c.fillText('×'+pile.amount,pile.x+15,pile.y-10);
@@ -532,6 +536,7 @@ function frame(now){
     const tip=arrowTip(a,now);
     drawArrow(c,{angle:a.angle,x:tip.x-22*a.nx,y:tip.y+8-22*a.ny});
   }
+  room?.effects?.air(c,now);
   c.restore();
   for(const p of actors.values()){
     if(p===player)continue;

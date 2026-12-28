@@ -96,7 +96,13 @@ export function stepArrows(room,players,dt,now){
       const target=hit.p;
       a.hit.push(target.id);
       target.hit=amount=>damage(room,target,amount,owner,now);
+      const hp=target.hp;
       weaponHit(owner,target,a.damage,a.angle,targets,'bow');
+      if(target.hp<hp){
+        room.impactId=(room.impactId??0)+1;
+        (room.impacts??=[]).push({x:a.x+dx*hit.t,y:a.y+dy*hit.t,
+          footX:target.x,footY:target.y+28,angle:a.angle,seed:room.impactId});
+      }
       if(room.result)return;
       if(--a.pierce<=0)break;
     }

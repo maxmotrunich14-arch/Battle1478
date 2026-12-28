@@ -204,7 +204,8 @@ export function attachRooms(server){
       const piles=room.loot.piles.map(({x,y,amount})=>({x,y,amount}));
       for(const arrow of room.arrows)arrow.id??=++room.arrowId;
       for(const ws of room.members)send(ws,{type:'state',players:statePlayers,round:room.round,
-        arrows:room.arrows,result,mobs,piles});
+        arrows:room.arrows,result,mobs,piles,impacts:room.impacts});
+      room.impacts=undefined;
     }
   },1000*step);
   const heartbeat=setInterval(()=>{
