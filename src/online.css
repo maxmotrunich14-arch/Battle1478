@@ -35,6 +35,8 @@ button:disabled{opacity:.55;cursor:default}
 .classic-link:hover{background:#252d3d;color:#fff3cf}
 #field{cursor:crosshair}
 #mode{display:block;width:100%;margin:6px 0 15px;padding:11px 8px;background:#0a101b;color:#fff;border:1px solid #625644;font:15px system-ui;cursor:pointer}
+#bot-option{display:flex;gap:10px;align-items:center;margin-bottom:15px;cursor:pointer}
+#bot-shoot{width:18px;height:18px;margin:0;accent-color:#ba3847}
 #hud #result{font-size:clamp(16px,2vw,23px);line-height:1.6;overflow-wrap:anywhere;max-height:65dvh;overflow:auto;pointer-events:auto}
 #inventory{width:min(94vw,460px);color:#ffeecd;background:#101725;border:2px solid #b8955f;text-align:left;padding:20px}
 #inventory button{margin:0;width:auto}

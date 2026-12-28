@@ -1,4 +1,6 @@
-export const dodgeRules={distance:125,duration:.16,cooldown:1.2};
+export const dodgeRules={distance:125,duration:.16,cooldown:1.8};
+export const dodgeCharge=(remaining,bonus=0)=>
+  1-Math.max(0,Math.min(1,remaining/(dodgeRules.cooldown*(1-bonus/100))));
 
 export function startDodge(p,x,y){
   const norm=Math.hypot(x,y);

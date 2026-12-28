@@ -18,7 +18,7 @@ import {createImpacts} from './impacts.js';
 import {drawCharge,minimumDraw,bowRange} from './duel.js';
 import {drawWalls,clearRange} from './cover.js';
 import {rounds} from './ffa.js';
-import {dodgeRules} from './mobility.js';
+import {dodgeRules,dodgeCharge} from './mobility.js';
 import {sfx} from './audio.js';
 import {drawSkills} from './progression/skills.js';
 
@@ -91,12 +91,13 @@ function enter(type,code){
   sfx.unlock();
   $('error').textContent='';
   const mode=$('mode').value;
-  send({type,name,code,title:$('title').value.trim(),solo:mode==='solo',
+  send({type,name,code,title:$('title').value.trim(),solo:mode==='solo',soloShoot:$('bot-shoot').checked,
     ffa:mode==='ffa3'||mode==='ffa4',capacity:mode==='ffa3'?3:4});
 }
 $('mode').onchange=()=>{
   const solo=$('mode').value==='solo';
   $('title-label').hidden=solo;
+  $('bot-option').hidden=!solo;
   $('create').querySelector('button').textContent=solo?'Начать тренировку':'Создать комнату';
 };
 $('mode').onchange();
@@ -133,6 +134,7 @@ function receive(m){
   if(m.type==='left')menu();
   if(m.type==='joined'){
     room=m;
+    room.soloShoot=!!m.soloShoot;
     document.activeElement?.blur();
     $('lobby').hidden=true;
     $('hud').hidden=false;
@@ -551,6 +553,18 @@ function frame(now){
     c.restore();
     if(!p.hp)continue;
     c.save();
+    c.translate(p.x,p.y);
+    const cooldown=dodgeCharge(p.dodgeCooldown,p.dodgeBonus);
+    c.lineWidth=3/scale;
+    c.strokeStyle='#d8e5e777';
+    c.beginPath();c.arc(0,0,47/scale,0,Math.PI*2);c.stroke();
+    if(cooldown>0){
+      c.strokeStyle=cooldown>=1?'#9ef7dbdd':'#c6d7e6a0';
+      c.lineCap='round';
+      c.beginPath();c.arc(0,0,47/scale,-Math.PI/2,-Math.PI/2+Math.PI*2*cooldown);c.stroke();
+    }
+    c.restore();
+    c.save();
     c.translate(p.x,p.y-48-13/scale);
     c.scale(1/scale,1/scale);
     drawHealth(c,p,now,p===player);
@@ -558,6 +572,17 @@ function frame(now){
     c.fillStyle=p.copy?'#ffd8a0':colors[p.id];c.strokeStyle='#080c15';c.lineWidth=4;
     const label=p.target.name+(p===player?' · Вы':'')+` · ${p.hp}`;
     c.strokeText(label,0,0);c.fillText(label,0,0);
+    c.restore();
+    c.save();
+    c.translate(p.x,p.y-90/scale);
+    c.scale(1/scale,1/scale);
+    for(let slot=0;slot<3;slot++){
+      const x=(slot-1)*27;
+      c.fillStyle='#09111c66';c.strokeStyle='#e6e5df88';c.lineWidth=1.5;
+      c.beginPath();c.arc(x,0,9,0,Math.PI*2);c.fill();c.stroke();
+      c.strokeStyle='#ffffff2b';c.lineWidth=1;
+      c.beginPath();c.arc(x,0,5,0,Math.PI*2);c.stroke();
+    }
     c.restore();
     drawSkills(c,p);
     for(const ally of p.target.archers||[]){

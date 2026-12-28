@@ -152,7 +152,7 @@ test('Dodge refreshes ambush and low health and critical bonuses combine',()=>{
   const p=hero();createProgress(book,p);
   p.dodgeBonus=25;p.skills.set('ambush',{power:5,wait:2});
   assert.ok(startDodge(p,1,0));
-  assert.ok(Math.abs(p.dodgeCooldown-.9)<1e-8);
+  assert.ok(Math.abs(p.dodgeCooldown-1.35)<1e-8);
   assert.equal(p.skills.get('ambush').wait,0);
   p.fury=3;p.crit=20;p.hp=49;
   assert.equal(talentDamage(p,2,()=>.1),10);
