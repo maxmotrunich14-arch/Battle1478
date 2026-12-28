@@ -1,4 +1,5 @@
 import {arena} from './arena.js';
+import {killMob} from './roomLoot.js';
 import {playerHitbox} from './units/hitbox.js';
 import {attackStats} from './progression/model.js';
 import {items} from './weapons/catalog.js';
@@ -12,7 +13,7 @@ const spawns=[[-840,0,0],[840,0,Math.PI],[0,-840,Math.PI/2],[0,840,-Math.PI/2]];
 
 export function spawn(id,name){
   const [x,y,aim]=spawns[id];
-  return {id,name,x,y,aim,radius:30,facing:x>0?-1:1,hp:100,maxHp:100,
+  return {id,name,x,y,aim,bones:0,radius:30,facing:x>0?-1:1,hp:100,maxHp:100,
     speed:186,damageBonus:0,armor:0,crit:0,fury:0,pierce:0,dodgeBonus:0,
     haste:0,ack:0,dodge:null,dodgeCooldown:0,skills:new Map(),traits:{},
     skillFlashes:[],burning:new Map(),spirits:[],guards:[],still:0,shieldTime:0};
@@ -43,10 +44,16 @@ export function beginDraw(p,angle,now){
 
 export function damage(room,p,amount,attacker,now){
   if(room.result||p.hp<=0||p.dodge)return false;
+  const before=p.hp;
   const guard=p.still>=.6?Math.min(75,p.traits?.guard||0):0;
   p.hp=Math.max(0,p.hp-Math.max(1,Math.round(amount*(1-(p.armor||0)/100)*
     (1-guard/100)*(p.shieldTime>0?.5:1))));
   p.hurtFlash=.24;
+  if(p.mob){
+    p.fearMeter.damage(before,p.hp);
+    if(!p.hp)killMob(room,p,attacker);
+    return p.hp>0;
+  }
   if(!p.hp){
     room.result={winner:attacker.id,loser:p.id,text:`${attacker.name} побеждает!`,until:now+4000};
     attacker.progress?.kill();

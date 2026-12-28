@@ -1,6 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
 import {advance} from './src/networkMovement.js';
+import {initLoot,dropBone,collect,stepMobs,heal} from './src/roomLoot.js';
 import {beginDraw,fire,spawn,stepArrows,damage,drawCharge} from './src/duel.js';
 import {createShooter} from './src/shooter.js';
 import {weapons} from './src/units/catalog.js';
@@ -14,10 +15,13 @@ const talentBook=validateBook(book);
 const capacity=4,step=1/30;
 function resetRound(room,now){
   room.round++;
+  room.mobs=[];
+  room.nextSpawn=now+1500;
   room.arrows=[];
   room.result=null;
   for(const ws of room.members){
     const p=ws.player;
+    p.healed=false;
     const {x,y,aim}=spawn(p.id,p.name);
     for(const skill of p.skills.values())skill.wait=0;
     ws.archers=[];
@@ -90,7 +94,7 @@ export function attachRooms(server){
     sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws));
   });
   function lobby(){
-    const list=Array.from(rooms.values(),r=>({code:r.code,title:r.title,count:r.members.size}));
+    const list=Array.from(rooms.values(),r=>({code:r.code,title:r.title,count:r.members.size,skeletons:r.skeletons}));
     for(const ws of sockets.clients)if(!ws.room)send(ws,{type:'list',list,capacity});
   }
   function leave(ws){
@@ -127,6 +131,8 @@ export function attachRooms(server){
           return;
         }
         if(ws.room.result||m.round!==ws.room.round)return;
+        if(m.type==='drop')dropBone(ws.room,ws.player,m.angle,now);
+        if(m.type==='heal')heal(ws.player);
         if(m.type==='learn'&&typeof m.branch==='string'&&typeof m.id==='string'){
           if(ws.progress.unlocked(m.branch)&&ws.progress.visit(m.branch)&&ws.progress.learn(m.id)){
             send(ws,{type:'talents',data:talentCatalog(ws),learned:m.id});
@@ -173,6 +179,8 @@ export function attachRooms(server){
         let code;
         do{code=randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code));
         room={code,title:clean(m.title,28)||`Арена: ${name}`,members:new Set(),round:0,arrows:[],arrowId:0};
+        initLoot(room);
+        room.skeletons=m.skeletons===true;
         rooms.set(code,room);
       }
       if(!room)return error('Комната не найдена');
@@ -206,14 +214,19 @@ export function attachRooms(server){
         if(now-ws.lastMove>110)ws.player.vx=ws.player.vy=0;
       }
       const players=Array.from(room.members,ws=>ws.player);
-      stepArrows(room,players,step,now);
+      if(!room.result){
+        collect(room,players,now);
+        stepMobs(room,players,step,now,damage);
+      }
+      const targetsInRoom=players.concat(room.mobs);
+      stepArrows(room,targetsInRoom,step,now);
       for(const p of players){
         p.drawCharge=drawCharge(p,p.drawStarted,now);
         p.recovery=Math.max(0,(p.nextShot||0)-now);
       }
       if(!room.result){
         for(const ws of room.members){
-          const p=ws.player,targets=players.filter(other=>other!==p&&other.hp>0);
+          const p=ws.player,targets=targetsInRoom.filter(other=>other!==p&&other.hp>0);
           for(const target of targets)target.hit=amount=>damage(room,target,amount,p,now);
           updateSkills(p,targets,step);
           if(room.result)break;
@@ -222,9 +235,12 @@ export function attachRooms(server){
       }
       const result=room.result?{...room.result,seconds:Math.ceil((room.result.until-now)/1000)}:null;
       const statePlayers=players.map(serialisePlayer);
+      const mobs=room.mobs.filter(u=>u.hp).map(({x,y,hp,maxHp,facing,holding,attackTimer})=>
+        ({x,y,hp,maxHp,facing,holding,attackTimer}));
+      const piles=room.loot.piles.map(({x,y,amount})=>({x,y,amount}));
       for(const arrow of room.arrows)arrow.id??=++room.arrowId;
       for(const ws of room.members)send(ws,{type:'state',players:statePlayers,round:room.round,
-        arrows:room.arrows,result});
+        arrows:room.arrows,result,mobs,piles});
     }
   },1000*step);
   const heartbeat=setInterval(()=>{

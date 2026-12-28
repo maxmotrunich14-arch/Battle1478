@@ -1,5 +1,10 @@
 import './style.css';
 import './online.css';
+import {drawPile} from './boneCurrency.js';
+import skeletonUrl from '../art/units/infantry-texture.png';
+import bladeUrl from '../art/units/blade-texture.png';
+const skeleton=new Image(),blade=new Image();
+skeleton.src=skeletonUrl;blade.src=bladeUrl;
 import {createTalents} from './progression/editor.js';
 import {createUpgradeWheel} from './upgrades.js';
 import {buildArena,drawGates,drawFires,worldScale} from './arena.js';
@@ -62,7 +67,7 @@ function enter(type,code){
   storage.write('arena-nick',name);
   sfx.unlock();
   $('error').textContent='';
-  send({type,name,code,title:$('title').value.trim()});
+  send({type,name,code,title:$('title').value.trim(),skeletons:$('skeletons').checked});
 }
 $('create').onsubmit=e=>{e.preventDefault();enter('create')};
 $('join').onsubmit=e=>{e.preventDefault();enter('join',$('code').value.trim().toUpperCase())};
@@ -81,7 +86,7 @@ function showList({list,capacity}){
     const row=document.createElement('div');
     row.className='row';
     const title=document.createElement('strong'),count=document.createElement('span'),button=document.createElement('button');
-    title.textContent=r.title;
+    title.textContent=r.title+(r.skeletons?' · ☠':'');
     count.textContent=`${r.count}/${capacity}`;
     button.disabled=r.count>=capacity;
     button.textContent=button.disabled?'Занято':'Войти';
@@ -122,6 +127,12 @@ function receive(m){
       send({type:'talents'});
     }
     room.result=m.result;
+    room.mobs=m.mobs;
+    room.piles=m.piles;
+    const {bones,hp,maxHp,healed}=m.players.find(p=>p.id===room.id);
+    $('heal').disabled=!!m.result||bones<3||hp>=maxHp||!!healed;
+    $('bones').textContent=`Кости: ${bones} · Бросить G`;
+    $('bones').disabled=!bones||!!m.result;
     $('result').hidden=!m.result;
     if(m.result){
       const title=m.result.loser===room.id?'Поражение':m.result.winner===room.id?'Победа!':'Раунд завершён';
@@ -256,6 +267,8 @@ function sampleMovement(){
   movementTime=now;
   if(dt>0&&room&&actors.has(room.id)&&!room.result)input(now,dt);
 }
+$('bones').onclick=()=>{if(room)send({type:'drop',round:room.round,angle:aim})};
+$('heal').onclick=()=>{if(room)send({type:'heal',round:room.round})};
 window.addEventListener('keydown',e=>{
   if(!room)return;
   if(movementKeys.has(e.code)){
@@ -268,6 +281,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(e.defaultPrevented||talents.visible)return;
+  if(e.code==='KeyG'&&!e.repeat&&!wheel.open)$('bones').click();
   if(e.code==='KeyE'&&!e.repeat){
     e.preventDefault();
     $('talent-button').click();
@@ -351,7 +365,7 @@ $('shoot').onpointerdown=e=>{
   $('shoot').setPointerCapture(e.pointerId);
   aimTouch={id:e.pointerId,x:e.clientX,y:e.clientY};
   let nearest=Infinity;
-  for(const p of actors.values()){
+  for(const p of [...actors.values(),...(room.mobs??[])]){
     if(p===player||!p.hp)continue;
     const dx=p.x-player.x,dy=p.y-player.y,d=Math.hypot(dx,dy);
     if(d<nearest){nearest=d;aim=Math.atan2(dy,dx)}
@@ -442,6 +456,19 @@ function frame(now){
   c.drawImage(map,-900,-900,1800,1800);
   drawGates(c);drawFires(c,now/1000);
   c.restore();
+  for(const pile of room?.piles??[]){
+    drawPile(c,{...pile,angles:[-.6,.7,0,1,-1,.2],phase:pile.x},now/1000);
+    c.fillStyle='#ffe8ae';c.font='bold 16px monospace';c.fillText('×'+pile.amount,pile.x+15,pile.y-10);
+  }
+  for(const u of room?.mobs??[]){
+    c.save();c.translate(u.x,u.y);c.scale(u.facing,1);
+    if(skeleton.naturalWidth)c.drawImage(skeleton,-26,-55,52,89);
+    c.fillStyle='#251620';c.fillRect(-26,-67,52,6);
+    c.fillStyle=u.holding?'#ffc245':'#eb5555';c.fillRect(-26,-67,52*u.hp/u.maxHp,6);
+    c.translate(19,-6);c.rotate(u.holding?-.8:u.attackTimer>1?1.4:.45);
+    if(blade.naturalWidth)c.drawImage(blade,-8,-44,16,56);
+    c.restore();
+  }
   for(const p of [...actors.values()].sort((a,b)=>a.y-b.y)){
     const angle=p===player?aim:p.target.aim;
     if(!p.dodge)p.facing=Math.cos(angle)<0?-1:1;

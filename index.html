@@ -15,6 +15,7 @@
         <label>Имя игрока<input id="nick" maxlength="16" autocomplete="nickname" placeholder="Введите имя"></label>
         <form id="create">
           <label>Название комнаты<input id="title" maxlength="28" placeholder="Моя арена"></label>
+          <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><input type="checkbox" id="skeletons" style="width:auto;margin:0" checked>Скелеты и добыча</label>
           <button class="primary">Создать комнату</button>
         </form>
         <form id="join">
@@ -36,6 +37,8 @@
   <div><strong id="room"></strong><span id="size"></span></div>
   <button id="invite" title="Скопировать код"></button>
   <button id="leave">Выйти</button>
+  <button id="bones" title="G — бросить одну кость. Подойдите к кучке, чтобы подобрать.">Кости: 0 · Бросить G</button>
+  <button id="heal" title="Один раз за раунд">+20 HP за 3 кости</button>
   <button id="talent-button">Таланты · <span id="talent-points">1</span></button>
   <small>WASD / стрелки · удерживай ЛКМ / пробел — натянуть лук · Shift / F — кувырок · E — таланты</small>
   <button id="roll">Кувырок</button>
