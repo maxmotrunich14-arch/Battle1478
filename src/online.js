@@ -227,7 +227,8 @@ function receive(m){
         drawLocalStart=0;
       }
       actor.target=p;
-      if(actor!==player)actor.dodge=p.dodge;
+      // Other players' dodges are hidden: draw them normally while the server still skips damage.
+      if(actor!==player)actor.dodge=null;
       if(p.id===room.id)reconcile(player,p,pending);
     }
   }
@@ -557,6 +558,8 @@ function frame(now){
     const label=p.target.name+(p===player?' · Вы':'')+` · ${p.hp}`;
     c.strokeText(label,0,0);c.fillText(label,0,0);
     c.restore();
+    // Talent effects and summoned allies are visible only to their owner.
+    if(p!==player)continue;
     drawSkills(c,p);
     for(const ally of p.target.archers||[]){
       c.save();c.translate(ally.x,ally.y);
