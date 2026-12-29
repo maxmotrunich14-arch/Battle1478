@@ -34,6 +34,16 @@ button:disabled{opacity:.55;cursor:default}
 .classic-link{display:block;width:max-content;max-width:100%;margin:10px auto 0;padding:9px 13px;border:1px solid #806641;color:#f0d19a;text-align:center;text-decoration:none;font-size:14px}
 .classic-link:hover{background:#252d3d;color:#fff3cf}
 #field{cursor:crosshair}
+#overview[aria-pressed=true]{background:#68452a;border-color:#ffcc78}
+#hud:has(#prep:not([hidden])) #overview{display:none}
+#prep{position:absolute;bottom:2dvh;left:50%;transform:translateX(-50%);width:min(94vw,650px);background:linear-gradient(#202636f7,#090f1dfc);border:1px solid #ca984e;outline:3px double #695338;outline-offset:3px;padding:10px;text-align:center;pointer-events:auto;box-shadow:0 8px 30px #0009}
+#countdown{display:block;color:#ffda8d;font:bold clamp(14px,2vw,19px) Georgia}
+#choices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+#choices button,#ready{padding:8px 4px;font-size:clamp(12px,2vw,16px);white-space:normal}
+#choices em{display:block;margin-top:4px;font:12px system-ui;color:#c1ccda}
+#choices .picked{background:#194639;color:#a7ffcc;border-color:#88efbd;opacity:1}
+#ready{margin-top:8px;padding-inline:18px;background:#85263c}
+#hud:has(#prep:not([hidden])) :is(small,#shoot,#roll,#bones,#heal,#inventory-button,#talent-button){display:none}
 #mode{display:block;width:100%;margin:6px 0 15px;padding:11px 8px;background:#0a101b;color:#fff;border:1px solid #625644;font:15px system-ui;cursor:pointer}
 #hud #result{font-size:clamp(16px,2vw,23px);line-height:1.6;overflow-wrap:anywhere;max-height:65dvh;overflow:auto;pointer-events:auto}
 #inventory{width:min(94vw,460px);color:#ffeecd;background:#101725;border:2px solid #b8955f;text-align:left;padding:20px}

@@ -16,7 +16,8 @@ import {syncArrows,arrowTip} from './arrowMotion.js';
 import {createImpacts} from './impacts.js';
 import {drawCharge,minimumDraw,bowRange} from './duel.js';
 import {drawWalls,clearRange} from './cover.js';
-import {rounds} from './ffa.js';
+import {rounds,upgrades} from './ffa.js';
+import {drawSanctum,drawDrop} from './fountain.js';
 import {dodgeRules} from './mobility.js';
 import {sfx} from './audio.js';
 import {drawSkills} from './progression/skills.js';
@@ -30,7 +31,15 @@ const pending=[],outgoing=[];
 let ws,room,stick,sequence=0,lastSent=0,previous=0;
 let aim=0,aimTouch=null,rollRequested=false,rollReady=0,shotReady=0,lastAim=0,sentAim=0;
 let drawLocalStart=0,mouseDraw=false,spaceDraw=false;
-const playable=()=>room?.round&&!room.result&&player.hp>0;
+const playable=()=>room?.round&&!room.prep&&!room.result&&player.hp>0;
+for(const {name,key,detail} of upgrades){
+  const button=document.createElement('button');
+  button.innerHTML=`${name}<em>${detail}</em>`;
+  button.value=key;
+  button.onclick=()=>send({type:'improve',round:room.round,key});
+  $('choices').append(button);
+}
+$('ready').onclick=()=>send({type:'ready',round:room.round});
 const wheel=createUpgradeWheel($('upgrades'));
 const bag=$('inventory');
 $('bag-icon').innerHTML=sketch('bow');
@@ -60,12 +69,14 @@ function closeTalents(){
   wheel.reset();
 }
 function resetRound(){
+  $('overview').setAttribute('aria-pressed','false');
   pending.length=outgoing.length=sequence=lastSent=0;
   actors.clear();
   resetInput();
   rollReady=shotReady=0;
   drawLocalStart=0;
   $('result').hidden=true;
+  $('prep').hidden=true;
 }
 $('nick').value=storage.read('arena-nick','');
 function send(data){
@@ -102,6 +113,11 @@ $('mode').onchange();
 $('create').onsubmit=e=>{e.preventDefault();enter('create')};
 $('join').onsubmit=e=>{e.preventDefault();enter('join',$('code').value.trim().toUpperCase())};
 $('leave').onclick=()=>send({type:'leave'});
+$('overview').onclick=()=>{
+  if(!room||room.prep)return;
+  const button=$('overview');
+  button.setAttribute('aria-pressed',button.getAttribute('aria-pressed')!=='true');
+};
 $('invite').onclick=async()=>{
   const code=room.code;
   try{
@@ -142,7 +158,7 @@ function receive(m){
     $('size').textContent='';
   }
   if(m.type==='state'&&room){
-    if(room.round!==m.round){
+    if(room.round!==m.round||!room.arrows){
       resetRound();
       room.round=m.round;
       room.arrows=new Map();
@@ -157,7 +173,19 @@ function receive(m){
     }
     room.result=m.result;
     room.piles=m.piles;
-    const {bones,hp,maxHp,healed}=m.players.find(p=>p.id===room.id);
+    const {bones,hp,maxHp,healed,choice}=m.players.find(p=>p.id===room.id);
+    const prep=m.result?0:m.prep;
+    if(room.prep!==prep||room.choice!==choice){
+      room.prep=prep;room.choice=choice;
+      $('prep').hidden=!prep;
+      $('ready').hidden=!room.solo;
+      $('countdown').textContent=`${room.solo?'Тренировка':`Раунд ${m.round}/${rounds}`} · ${choice?'Навык усилен':'Усиль навык'} · ${prep} с`;
+      for(const b of $('choices').children){
+        b.disabled=!!choice;
+        b.classList.toggle('picked',b.value===choice);
+      }
+    }
+    room.snapshot=performance.now();
     if(!hp&&player.hp){closeTalents();resetInput()}
     $('heal').disabled=!hp||!!m.result||bones<3||hp>=maxHp||!!healed;
     $('bones').textContent=`Кости: ${bones} · Бросить G`;
@@ -165,7 +193,7 @@ function receive(m){
     refreshBag(hp,maxHp,bones,healed);
     $('result').hidden=!!m.round&&!m.result;
     if(!m.round){
-      $('result').textContent=`FFA · Ожидаем игроков ${m.players.length}/${room.capacity}\n${rounds} раундов · одна жизнь в каждом`;
+      $('result').textContent=`Ожидаем игроков ${m.players.length}/${room.ffa?room.capacity:2}\n${rounds} раундов`;
     }else if(room.ffa&&m.result){
       const title=m.result.final?'Матч завершён':`Раунд ${m.round} завершён`;
       const rows=m.result.scores.map(s=>`${s.name}${s.id===room.id?' (вы)':''}  ·  ${s.dealt}`).join('\n');
@@ -174,10 +202,12 @@ function receive(m){
       if($('result').textContent!==text)$('result').textContent=text;
     }else if(m.result){
       const title=m.result.loser===room.id?'Поражение':m.result.winner===room.id?'Победа!':'Раунд завершён';
-      const text=`${title}\n${m.result.text}\nСледующий раунд через ${m.result.seconds} с`;
+      const scores=m.result.scores?.map(s=>`${s.name} · ${s.wins}`).join('\n')||'';
+      const text=m.result.final?`Матч завершён\n${scores?'Победы по раундам\n'+scores:m.result.text}`:
+        `${title}\n${m.result.text}\nСледующий раунд через ${m.result.seconds} с`;
       if($('result').textContent!==text)$('result').textContent=text;
     }
-    const size=room.ffa&&m.round?`FFA ${m.round}/${rounds} · в живых: ${m.players.filter(p=>p.hp).length}${hp?'':' · наблюдение'}`:`${m.players.length}/${room.capacity}`;
+    const size=room.ffa&&m.round?`FFA ${m.round}/${rounds} · в живых: ${m.players.filter(p=>p.hp).length}${hp?'':' · наблюдение'}`:m.round?`Раунд ${m.round}/${rounds}`:`${m.players.length}/${room.capacity}`;
     if($('size').textContent!==size)$('size').textContent=size;
     const bodies=m.copy?[...m.players,m.copy]:m.players;
     for(const id of actors.keys())if(!bodies.some(p=>p.id===id))actors.delete(id);
@@ -331,6 +361,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(e.defaultPrevented)return;
+  if(room.prep&&e.code!=='Escape')return;
   if(e.code==='KeyQ'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
     e.preventDefault();
     if(bag.open)bag.close();
@@ -345,6 +376,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(wheel.open)return;
+  if(e.code==='KeyM'&&!e.repeat)$('overview').click();
   if(e.code==='Escape')send({type:'leave'});
   if(e.code==='Space'){
     e.preventDefault();
@@ -518,19 +550,35 @@ function frame(now){
   c.fillStyle='#090d16';c.fillRect(0,0,innerWidth,innerHeight);
   c.save();
   c.translate(innerWidth/2,innerHeight/2);
-  const scale=room?Math.min(1.1,Math.max(.58,innerWidth/1350))/1.7:.64;
+  const overview=room&&(room.prep||$('overview').getAttribute('aria-pressed')==='true');
+  const panel=overview?(room.prep?$('prep').offsetHeight:60):0;
+  const scale=overview?Math.max(.06,Math.min(innerWidth/2800,(innerHeight-115-panel)/2800)):
+    room?Math.min(1.1,Math.max(.58,innerWidth/1350))/1.7:.64;
   c.scale(scale,scale);
   const camera=room?.ffa&&!player.hp&&!room.result?
     [...actors.values()].find(p=>p.hp)||player:player;
-  if(room)c.translate(-camera.x,-camera.y);
+  if(overview)c.translate(0,(65-panel)/2/scale);
+  else if(room)c.translate(-camera.x,-camera.y);
   c.save();
   c.scale(worldScale,worldScale);
   c.drawImage(map,-900,-900,1800,1800);
   drawGates(c);drawFires(c,now/1000);
   c.restore();
   room?.effects?.ground(c,now);
-  if(room)drawWalls(c);
+  if(room){
+    drawSanctum(c,now/1000);
+    drawWalls(c);
+    if(overview)for(const p of actors.values()){
+      c.beginPath();c.arc(p.x,p.y,59+6*Math.sin(now/230),0,Math.PI*2);
+      c.fillStyle=room.prep||p!==player?'#b91835b0':'#17865db0';c.fill();
+      c.strokeStyle=room.prep||p!==player?'#ff8770':'#92ffbd';c.lineWidth=7;c.stroke();
+    }
+  }
   for(const pile of room?.piles??[]){
+    if(pile.age!=null){
+      drawDrop(c,pile,now/1000,(pile.age+now-room.snapshot)/1000);
+      continue;
+    }
     drawPile(c,{...pile,angles:[-.6,.7,0,1,-1,.2],phase:pile.x},now/1000);
     c.fillStyle='#ffe8ae';c.font='bold 16px monospace';c.fillText('×'+pile.amount,pile.x+15,pile.y-10);
   }
@@ -558,7 +606,7 @@ function frame(now){
       if(charge)drawBowCharge(c,{x:p.x,y:p.y+15},charge,minimumDraw);
     }
     c.restore();
-    if(!p.hp)continue;
+    if(!p.hp||overview)continue;
     c.save();
     c.translate(p.x,p.y-48-26/scale);
     c.scale(1/scale,1/scale);

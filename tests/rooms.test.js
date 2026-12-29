@@ -6,19 +6,47 @@ import {WebSocket} from 'ws';
 import {attachRooms,resetRound,roomOriginAllowed} from '../rooms.js';
 import {advance,reconcile} from '../src/networkMovement.js';
 import {spawn,beginDraw,fire,stepArrows,damage} from '../src/duel.js';
-import {finishRound} from '../src/ffa.js';
+import {finishRound,improve} from '../src/ffa.js';
+import {clearRange} from '../src/cover.js';
+
+test('Arena upgrades stack once per preparation and the sixth win ends play',()=>{
+  const a=spawn(0,'A'),b=spawn(1,'B');
+  const room={round:0,members:new Set([{player:a},{player:b}])};
+  for(let i=1;i<=6;i++){
+    resetRound(room,i*20000);
+    assert.equal(room.start,i*20000+12000);
+    improve(room,b,'speed',room.start);
+    assert.equal(b.speed,186);
+    improve(room,a,'speed',room.start-1);
+    improve(room,a,'haste',room.start-1);
+    assert.equal(a.speed,186+14*i);
+    assert.equal(a.haste,0);
+    damage(room,b,20,a,room.start+500);
+    assert.equal(room.result.final,i===6);
+    assert.equal(room.result.scores[0].wins,i);
+  }
+});
+
+test('Side openings allow passage, curved stone stops arrows and movement',()=>{
+  const p=spawn(1,'B');
+  assert.equal(clearRange(p,0,400),400);
+  p.y=300;
+  assert.ok(clearRange(p,0,400)<200);
+  advance(p,1,0,1600);
+  assert.ok(p.x<800);
+});
 
 test('Hunting bow respects range, rolls and stops the round on first death',()=>{
   const room={arrows:[]},a=spawn(0,'A'),b=spawn(1,'B'),c=spawn(2,'C');
   assert.equal(a.x,-b.x);
-  c.x=c.y=0;
+  c.x=-200;c.y=0;
   const players=[a,b,c];
   beginDraw(a,0,10);
   fire(room,a,0,2010,()=>.5);
   assert.equal(room.arrows.length,1);
   stepArrows(room,players,2,4010);
   assert.deepEqual(players.map(p=>p.hp),[20,20,15]);
-  b.x=50;b.hp=5;
+  b.x=-100;b.hp=5;
   advance(c,1,0,10,true);
   assert.ok(c.dodge);
   beginDraw(a,0,5000);
@@ -67,11 +95,11 @@ test('PvP arrows stop at the first target even when aligned',()=>{
 
 test('Cover blocks walking, rolls and arrows, including a long simulation step',()=>{
   const a=spawn(0,'A'),b=spawn(1,'B'),room={arrows:[]};
-  a.y=b.y=-180;a.x=-460;b.x=0;
+  a.y=b.y=0;a.x=-66;b.x=100;
   advance(a,1,0,100);
-  assert.equal(a.x,-450);
+  assert.equal(a.x,-56);
   advance(a,1,0,100,true);
-  assert.equal(a.x,-450);
+  assert.equal(a.x,-56);
   advance(a,1,0,65);
   beginDraw(a,0,0);
   fire(room,a,0,2000,()=>.5);
@@ -81,13 +109,13 @@ test('Cover blocks walking, rolls and arrows, including a long simulation step',
   assert.equal(b.hp,20);
 });
 
-test('FFA: five rounds, one life each, no overkill and no match winner',()=>{
+test('FFA: six rounds, one life each, no overkill and no match winner',()=>{
   const players=[0,1,2,3].map(i=>spawn(i,`P${i}`));
   const room={ffa:true,round:0,members:new Set(players.map(player=>({player})))};
   const [a,b,c,d]=players;
-  for(let i=1;i<=5;i++){
+  for(let i=1;i<=6;i++){
     resetRound(room,i*10000);
-    assert.deepEqual(players.map(p=>[p.x,p.y]),[[-840,0],[840,0],[0,-840],[0,840]]);
+    assert.deepEqual(players.map(p=>[p.x,p.y]),[[-600,0],[600,0],[0,-600],[0,600]]);
     assert.ok(players.every(p=>p.hp===20));
     damage(room,b,30,a,i*10000);
     assert.equal(beginDraw(b,0,i*10000),false);
@@ -95,10 +123,10 @@ test('FFA: five rounds, one life each, no overkill and no match winner',()=>{
     damage(room,c,20,d,i*10000);
     assert.equal(room.result,null);
     damage(room,d,20,a,i*10000);
-    assert.equal(room.result.final,i===5);
+    assert.equal(room.result.final,i===6);
     assert.equal(room.result.winner,undefined);
     assert.deepEqual(room.result.scores.map(s=>s.dealt),[40*i,0,0,20*i]);
-    assert.equal(room.result.until,i===5?null:i*10000+4000);
+    assert.equal(room.result.until,i===6?null:i*10000+4000);
   }
 });
 
@@ -116,17 +144,17 @@ test('FFA never resets to training after disconnects',()=>{
 });
 
 test('Delayed snapshots preserve local movement and do not replay acknowledged steps',()=>{
-  const body={x:0,y:0,radius:30,facing:1};
+  const body={x:0,y:300,radius:30,facing:1};
   const pending=[{seq:1,x:1,y:0,ms:50},{seq:2,x:0,y:1,ms:50}];
   advance(body,1,0,50);
   assert.equal(body.x,9.3);
-  reconcile(body,{x:0,y:0,facing:1,ack:0},pending);
-  assert.deepEqual([body.x,body.y],[9.3,9.3]);
-  reconcile(body,{x:9.3,y:0,facing:1,ack:1},pending);
-  assert.deepEqual([body.x,body.y],[9.3,9.3]);
-  reconcile(body,{x:9.3,y:9.3,facing:1,ack:2},pending);
+  reconcile(body,{x:0,y:300,facing:1,ack:0},pending);
+  assert.deepEqual([body.x,body.y],[9.3,309.3]);
+  reconcile(body,{x:9.3,y:300,facing:1,ack:1},pending);
+  assert.deepEqual([body.x,body.y],[9.3,309.3]);
+  reconcile(body,{x:9.3,y:309.3,facing:1,ack:2},pending);
   assert.equal(pending.length,0);
-  assert.deepEqual([body.x,body.y],[9.3,9.3]);
+  assert.deepEqual([body.x,body.y],[9.3,309.3]);
 });
 
 test('Room upgrades accept the public host forwarded by Railway and reject foreign origins',()=>{
@@ -143,7 +171,7 @@ test('Room upgrades accept the public host forwarded by Railway and reject forei
 
 test('Rooms synchronize movement, enforce capacity and remove empty rooms',{timeout:5000},async t=>{
   const server=createServer();
-  attachRooms(server);
+  attachRooms(server,600);
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   const clients=[];
@@ -175,7 +203,7 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   assert.equal(training.capacity,1);
   const solo=await wait(host,'state');
   assert.equal(solo.players.length,1);
-  assert.equal(solo.copy.x,solo.players[0].x+260);
+  assert.equal(solo.copy.x,-solo.players[0].x);
   assert.equal(solo.copy.hp,20);
   assert.equal(solo.mobs,undefined);
   send(extra,'join',{code:training.code});
@@ -203,6 +231,14 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   assert.ok((await wait(host,'talents')).error);
   const upgraded=await wait(guest,'state');
   assert.equal(upgraded.players[0].damageBonus,0);
+  assert.ok(upgraded.prep);
+  send(host,'improve',{round:initial.round,key:'haste'});
+  send(host,'improve',{round:initial.round,key:'speed'});
+  send(host,'move',{round:initial.round,inputs:[{seq:1,x:1,y:0,ms:50}]});
+  const combat=await wait(guest,'state',m=>!m.prep);
+  assert.equal(combat.players[0].ack,0);
+  assert.equal(combat.players[0].haste,12);
+  assert.equal(combat.players[0].speed,186);
   send(host,'move',{round:initial.round,inputs:[{seq:1,x:100,y:0,ms:50}]});
   const moved=await wait(guest,'state',m=>m.players[0].x>upgraded.players[0].x);
   assert.equal(moved.players[1].x,upgraded.players[1].x);
@@ -210,10 +246,7 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   assert.equal(moved.players[0].x,upgraded.players[0].x+9.3);
   send(host,'move',{round:initial.round,inputs:[{seq:1,x:100,y:0,ms:50}]});
   assert.equal((await wait(guest,'state')).players[0].x,moved.players[0].x);
-  const empty=wait(extra,'list',m=>!m.list.length);
-  for(const ws of [host,guest,b])send(ws,'leave');
-  c.close();
-  await empty;
+  await Promise.all([host,guest,b,c].map(ws=>{send(ws,'leave');return wait(ws,'left')}));
   send(extra,'join',{code});
   assert.equal((await wait(extra,'error')).text,'Комната не найдена');
   for(const capacity of [3,4]){
@@ -232,7 +265,7 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
     if(capacity===3){
       start.players.forEach((p,i)=>{
         const q=start.players[(i+1)%3];
-        assert.ok(Math.abs(Math.hypot(p.x-q.x,p.y-q.y)-840*Math.sqrt(3))<.001);
+        assert.ok(Math.abs(Math.hypot(p.x-q.x,p.y-q.y)-600*Math.sqrt(3))<.001);
       });
     }
     await Promise.all(group.map(ws=>{send(ws,'leave');return wait(ws,'left')}));

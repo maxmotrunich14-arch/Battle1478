@@ -1,17 +1,21 @@
 import {randomBytes} from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
 import {advance} from './src/networkMovement.js';
-import {initLoot,dropBone,collect,heal} from './src/roomLoot.js';
+import {initLoot,dropBone,collect,heal,rainBones} from './src/roomLoot.js';
+import {spawnRadius} from './src/duel.js';
 import {beginDraw,fire,spawn,stepArrows,damage,drawCharge,spawnCopy,reviveCopy} from './src/duel.js';
 import {createShooter} from './src/shooter.js';
 import {weapons} from './src/units/catalog.js';
 import {dodgeRules} from './src/mobility.js';
 import {updateSkills} from './src/progression/skills.js';
-import {finishRound} from './src/ffa.js';
+import {finishRound,improve,preparation} from './src/ffa.js';
 
 const capacity=4,step=1/30;
 export function resetRound(room,now){
   room.round++;
+  initLoot(room);
+  room.start=now+(room.preparation??preparation);
+  room.nextDrop=room.start+900;
   room.copy=null;
   room.arrows=[];
   room.result=null;
@@ -19,13 +23,14 @@ export function resetRound(room,now){
   for(const ws of room.members){
     const p=ws.player;
     p.healed=false;
+    p.choice=null;
     let {x,y,aim}=spawn(room.members.size===1?0:p.id,p.name);
     if(room.ffa&&room.capacity===3){
       aim=p.id*2*Math.PI/3;
-      x=-840*Math.cos(aim);
-      y=-840*Math.sin(aim);
+      x=-spawnRadius*Math.cos(aim);
+      y=-spawnRadius*Math.sin(aim);
     }
-    if(room.solo)room.copy=spawnCopy(x,y);
+    if(room.solo)room.copy={...spawnCopy(x,y),x:-x};
     for(const skill of p.skills.values())skill.wait=0;
     ws.archers=[];
     Object.assign(p,{x,y,aim,radius:30,facing:x>0?-1:1,hp:p.maxHp,ack:0,dodge:null,
@@ -87,7 +92,7 @@ export function roomOriginAllowed(req){
   return hosts.has(normalise(url.host.toLowerCase()));
 }
 
-export function attachRooms(server){
+export function attachRooms(server,prepMs=preparation){
   const rooms=new Map();
   const sockets=new WebSocketServer({noServer:true,maxPayload:1024});
   server.on('upgrade',(req,socket,head)=>{
@@ -96,7 +101,7 @@ export function attachRooms(server){
     sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws));
   });
   function lobby(){
-    const list=Array.from(rooms.values()).filter(r=>!r.solo&&(!r.ffa||!r.round))
+    const list=Array.from(rooms.values()).filter(r=>!r.solo&&!r.closed)
       .map(r=>({code:r.code,title:r.title,count:r.members.size,ffa:r.ffa,capacity:r.capacity}));
     for(const ws of sockets.clients)if(!ws.room)send(ws,{type:'list',list,capacity});
   }
@@ -106,7 +111,10 @@ export function attachRooms(server){
     room.members.delete(ws);
     room.arrows=room.arrows.filter(a=>a.owner!==ws.player.id);
     if(room.ffa)finishRound(room,Date.now());
-    else if(room.members.size===1)resetRound(room,Date.now());
+    else if(room.round&&room.members.size===1&&!room.result?.final){
+      room.closed=true;
+      room.result={final:true,text:'Соперники вышли из комнаты.'};
+    }
     if(!room.members.size)rooms.delete(room.code);
     ws.room=null;
     ws.player=null;
@@ -135,6 +143,14 @@ export function attachRooms(server){
           return;
         }
         if(!ws.room.round||ws.room.result||!ws.player.hp||m.round!==ws.room.round)return;
+        if(now<ws.room.start){
+          if(m.type==='improve')improve(ws.room,ws.player,m.key,now);
+          if(ws.room.solo&&m.type==='ready'){
+            ws.room.start=now;
+            ws.room.nextDrop=now+900;
+          }
+          return;
+        }
         if(m.type==='drop')dropBone(ws.room,ws.player,m.angle,now);
         if(m.type==='heal')heal(ws.player);
         if(m.type==='draw'&&Number.isFinite(m.angle)){
@@ -191,9 +207,9 @@ export function attachRooms(server){
         rooms.set(code,room);
       }
       if(!room||(room.solo&&m.type==='join'))return error('Комната не найдена');
-      if(room.ffa&&room.round)return error('Матч FFA уже начался');
-      if(room.result)return error('Раунд завершён. Войдите через несколько секунд.');
       if(room.members.size>=room.capacity)return error('Комната заполнена');
+      if(room.closed||room.round&&now>=room.start)return error('Матч уже начался');
+      if(room.result)return error('Раунд завершён. Войдите через несколько секунд.');
       let id=0;
       while([...room.members].some(w=>w.player.id===id))id++;
       ws.player=spawn(id,name);
@@ -205,7 +221,11 @@ export function attachRooms(server){
       ws.credit=100;
       ws.lastMove=now;
       room.members.add(ws);
-      if(room.ffa?room.members.size===room.capacity:room.members.size<=2)resetRound(room,now);
+      if(!room.round&&(room.solo||room.members.size===(room.ffa?room.capacity:2))){
+        room.preparation=prepMs;
+        resetRound(room,now);
+        if(room.ffa)room.closed=true;
+      }
       send(ws,{type:'joined',code:room.code,title:room.title,id,capacity:room.capacity,ffa:room.ffa,solo:room.solo});
       lobby();
     });
@@ -214,6 +234,9 @@ export function attachRooms(server){
     const now=Date.now();
     for(const room of rooms.values()){
       if(room.result&&!room.result.final&&now>=room.result.until)resetRound(room,now);
+      const prep=room.round?Math.max(0,Math.ceil((room.start-now)/1000)):0;
+      const fighting=room.round&&!prep&&!room.result;
+      if(fighting&&!room.closed){room.closed=true;lobby()}
       for(const ws of room.members){
         ws.player.dodgeCooldown=Math.max(0,(ws.rollReady-now)/1000);
         if(ws.player.dodge&&now>=ws.dodgeUntil)ws.player.dodge=null;
@@ -221,17 +244,18 @@ export function attachRooms(server){
         if(now-ws.lastMove>110)ws.player.vx=ws.player.vy=0;
       }
       const players=Array.from(room.members,ws=>ws.player);
-      if(!room.result){
+      if(fighting){
+        rainBones(room,now);
         collect(room,players,now);
         if(room.copy)reviveCopy(room.copy,now);
       }
       const targetsInRoom=room.copy?[...players,room.copy]:players;
-      stepArrows(room,targetsInRoom,step,now);
+      if(fighting)stepArrows(room,targetsInRoom,step,now);
       for(const p of players){
         p.drawCharge=drawCharge(p,p.drawStarted,now);
         p.recovery=Math.max(0,(p.nextShot||0)-now);
       }
-      if(!room.result){
+      if(fighting){
         for(const ws of room.members){
           if(!ws.player.hp||!room.round)continue;
           const p=ws.player,targets=targetsInRoom.filter(other=>other!==p&&other.hp>0);
@@ -244,10 +268,10 @@ export function attachRooms(server){
       const result=room.result?{...room.result,seconds:room.result.final?0:Math.ceil((room.result.until-now)/1000)}:null;
       const statePlayers=players.map(serialisePlayer);
       const copy=room.copy&&serialisePlayer(room.copy);
-      const piles=room.loot.piles.map(({x,y,amount})=>({x,y,amount}));
+      const piles=room.loot.piles.map(({x,y,amount,born})=>({x,y,amount,age:born==null?undefined:now-born}));
       for(const arrow of room.arrows)arrow.id??=++room.arrowId;
       for(const ws of room.members)send(ws,{type:'state',players:statePlayers,round:room.round,
-        arrows:room.arrows,result,copy,piles,impacts:room.impacts});
+        arrows:room.arrows,result,copy:copy??null,piles,prep,impacts:room.impacts});
       room.impacts=undefined;
     }
   },1000*step);

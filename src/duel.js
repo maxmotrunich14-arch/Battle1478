@@ -1,6 +1,6 @@
 import {arena} from './arena.js';
 import {clearRange} from './cover.js';
-import {finishRound} from './ffa.js';
+import {finishRound,rounds} from './ffa.js';
 import {playerHitbox} from './units/hitbox.js';
 import {attackStats} from './progression/model.js';
 import {items} from './weapons/catalog.js';
@@ -11,7 +11,8 @@ export const minimumDraw=items.bow.attack.projectile.minCharge;
 export const bowRange=charge=>items.bow.reach*Math.max(minimumDraw,Math.min(1,charge));
 export const drawMs=p=>attackStats(items.bow,p).duration*1000;
 export const drawCharge=(p,start,now)=>start==null?0:Math.max(0,Math.min(1,(now-start)/drawMs(p)));
-const spawns=[[-840,0,0],[840,0,Math.PI],[0,-840,Math.PI/2],[0,840,-Math.PI/2]];
+export const spawnRadius=600;
+const spawns=[[-spawnRadius,0,0],[spawnRadius,0,Math.PI],[0,-spawnRadius,Math.PI/2],[0,spawnRadius,-Math.PI/2]];
 
 export function spawn(id,name){
   const [x,y,aim]=spawns[id];
@@ -81,6 +82,9 @@ export function damage(room,p,amount,attacker,now){
   }
   if(!p.hp){
     room.result={winner:attacker.id,loser:p.id,text:`${attacker.name} побеждает!`,until:now+4000};
+    attacker.wins=(attacker.wins||0)+1;
+    room.result.final=room.round>=rounds;
+    room.result.scores=Array.from(room.members??[],({player})=>({name:player.name,wins:player.wins||0}));
     attacker.progress?.kill();
     room.arrows=[];
   }

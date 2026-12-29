@@ -1,6 +1,6 @@
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
-function drawBone(c,x,y,angle,size){
+export function drawBone(c,x,y,angle,size){
   c.save();c.translate(x,y);c.rotate(angle);c.scale(size,size);
   c.fillStyle='#392a30';
   c.fillRect(-6,-1.5,12,3);
@@ -58,7 +58,7 @@ export function createBoneCurrency(onPickup=()=>{}){
     addDrop(x,y,amount=1){
       let pile=null,gapBest=Infinity;
       for(const candidate of piles){
-        if(candidate.flight)continue;
+        if(candidate.flight||candidate.fountain)continue;
         const gap=Math.hypot(candidate.x-x,candidate.y-y);
         if(gap<58&&gap<gapBest){pile=candidate;gapBest=gap}
       }

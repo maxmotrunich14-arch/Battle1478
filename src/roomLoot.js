@@ -6,6 +6,18 @@ export function initLoot(room){
   room.loot=createBoneCurrency();
 }
 
+export function rainBones(room,now){
+  if(now<room.nextDrop||room.loot.piles.length>97||room.loot.piles.filter(p=>p.fountain).length>=9)return;
+  room.nextDrop=now+8000;
+  const phase=Math.random()*Math.PI;
+  for(let i=0;i<3;i++){
+    const angle=phase+i*2*Math.PI/3;
+    const born=now+i*180;
+    room.loot.piles.push({x:Math.sign(Math.cos(angle))*(68+65*Math.abs(Math.cos(angle))),
+      y:Math.sin(angle)*165,amount:1,fountain:true,born,ready:born+1250});
+  }
+}
+
 export function heal(p){
   if(p.hp>0&&p.hp<p.maxHp&&p.bones>=3&&!p.healed){
     p.healed=true;
