@@ -1,0 +1,622 @@
+{
+  "general": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Сердце арены",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "n0fca3ad0509393b3346ba930a9c40356",
+        "name": "+Урон",
+        "x": -1,
+        "y": -103,
+        "effect": "damage",
+        "value": 2,
+        "cost": 1
+      },
+      {
+        "id": "n3de8e44770686a96d0cf6fffb2430839",
+        "name": "+Урон",
+        "x": -1,
+        "y": -196,
+        "effect": "damage",
+        "value": 4,
+        "cost": 1
+      },
+      {
+        "id": "n11f19770fbba6e95c7db5f7aca6ebe4f",
+        "name": "+Урон",
+        "x": -3,
+        "y": -285,
+        "effect": "damage",
+        "value": 5,
+        "cost": 1
+      },
+      {
+        "id": "n936aa8d72420e22bb0ea02ca5dacc2d8",
+        "name": "+Урон",
+        "x": -4,
+        "y": -375,
+        "effect": "damage",
+        "value": 5,
+        "cost": 1,
+        "unlocks": [
+          "knight"
+        ]
+      },
+      {
+        "id": "ncd8d2554cb5edfaa9d72c79ef4baacb9",
+        "name": "+Бег",
+        "x": 91,
+        "y": -93,
+        "effect": "speed",
+        "value": 30,
+        "cost": 1
+      },
+      {
+        "id": "nb987a3646eae8bf49b983ff96845c626",
+        "name": "+Бег",
+        "x": 182,
+        "y": -186,
+        "effect": "speed",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "n9caca8c313135edca006820cea90d521",
+        "name": "+Бег",
+        "x": 273,
+        "y": -279,
+        "effect": "speed",
+        "value": 1,
+        "cost": 1,
+        "unlocks": [
+          "archer"
+        ]
+      },
+      {
+        "id": "n7817bc91e22ed49adff5742b526b590c",
+        "name": "Новый талант",
+        "x": 130,
+        "y": 0,
+        "effect": "haste",
+        "value": 20,
+        "cost": 1
+      },
+      {
+        "id": "n8c0daca4b5752365c5bbfb77450fc346",
+        "name": "Новый талант",
+        "x": 260,
+        "y": 0,
+        "effect": "haste",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "ned91bd5a4efeeef39a4bec1a97110c0d",
+        "name": "Новый талант",
+        "x": 390,
+        "y": 0,
+        "effect": "haste",
+        "value": 1,
+        "cost": 1
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "n0fca3ad0509393b3346ba930a9c40356"
+      ],
+      [
+        "n0fca3ad0509393b3346ba930a9c40356",
+        "n3de8e44770686a96d0cf6fffb2430839"
+      ],
+      [
+        "n3de8e44770686a96d0cf6fffb2430839",
+        "n11f19770fbba6e95c7db5f7aca6ebe4f"
+      ],
+      [
+        "n11f19770fbba6e95c7db5f7aca6ebe4f",
+        "n936aa8d72420e22bb0ea02ca5dacc2d8"
+      ],
+      [
+        "root",
+        "ncd8d2554cb5edfaa9d72c79ef4baacb9"
+      ],
+      [
+        "ncd8d2554cb5edfaa9d72c79ef4baacb9",
+        "nb987a3646eae8bf49b983ff96845c626"
+      ],
+      [
+        "nb987a3646eae8bf49b983ff96845c626",
+        "n9caca8c313135edca006820cea90d521"
+      ],
+      [
+        "root",
+        "n7817bc91e22ed49adff5742b526b590c"
+      ],
+      [
+        "n7817bc91e22ed49adff5742b526b590c",
+        "n8c0daca4b5752365c5bbfb77450fc346"
+      ],
+      [
+        "n8c0daca4b5752365c5bbfb77450fc346",
+        "ned91bd5a4efeeef39a4bec1a97110c0d"
+      ]
+    ]
+  },
+  "archer": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Лесной отряд",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Быстрый шаг",
+        "x": 153,
+        "y": -63,
+        "effect": "speed",
+        "value": 14,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Точный удар",
+        "x": 310,
+        "y": 0,
+        "effect": "damage",
+        "value": 1,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ]
+    ]
+  },
+  "forest": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Тёмные лучники",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Зоркий глаз",
+        "x": 155,
+        "y": -70,
+        "effect": "damage",
+        "value": 2,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Быстрая тетива",
+        "x": 310,
+        "y": 0,
+        "effect": "haste",
+        "value": 12,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ]
+    ]
+  },
+  "beasts": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Звериный зов",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "unknown": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Неизведанное",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "mage": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Магия",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Поток силы",
+        "x": 155,
+        "y": -70,
+        "effect": "haste",
+        "value": 8,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Искра",
+        "x": 310,
+        "y": 0,
+        "effect": "damage",
+        "value": 1,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ]
+    ]
+  },
+  "hellfire": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Адская магия",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Раскалённый удар",
+        "x": 155,
+        "y": -70,
+        "effect": "damage",
+        "value": 2,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Пламя ярости",
+        "x": 310,
+        "y": 0,
+        "effect": "haste",
+        "value": 12,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ]
+    ]
+  },
+  "darkArts": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Тёмная магия",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "lightMagic": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Светлая магия",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "knight": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Рыцарство",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Закалка",
+        "x": 155,
+        "y": -70,
+        "effect": "health",
+        "value": 15,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Стальная воля",
+        "x": 310,
+        "y": 0,
+        "effect": "armor",
+        "value": 6,
+        "cost": 2,
+        "unlocks": [
+          "militia"
+        ]
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ]
+    ]
+  },
+  "bandit": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Бандит",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "royalGuard": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Королевская гвардия",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "n776c058b659309d2bcfa5d0e2da484d1",
+        "name": "Новый талант",
+        "x": 130,
+        "y": 0,
+        "effect": "damage",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "n2e08c22008154d70df7b44f1ad9863bd",
+        "name": "Новый талант",
+        "x": 260,
+        "y": 0,
+        "effect": "damage",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "na42e0c7e4f1ef04646615a9debe39a4f",
+        "name": "Новый талант",
+        "x": 390,
+        "y": 0,
+        "effect": "damage",
+        "value": 1,
+        "cost": 1
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "n776c058b659309d2bcfa5d0e2da484d1"
+      ],
+      [
+        "n776c058b659309d2bcfa5d0e2da484d1",
+        "n2e08c22008154d70df7b44f1ad9863bd"
+      ],
+      [
+        "n2e08c22008154d70df7b44f1ad9863bd",
+        "na42e0c7e4f1ef04646615a9debe39a4f"
+      ]
+    ]
+  },
+  "militia": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Народное ополчение",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Общий строй",
+        "x": 155,
+        "y": -70,
+        "effect": "armor",
+        "value": 8,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Стойкость",
+        "x": 310,
+        "y": 0,
+        "effect": "health",
+        "value": 18,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ]
+    ]
+  },
+  "darkMage": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Некромантия",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Похищение жизни",
+        "x": 155,
+        "y": -70,
+        "effect": "leech",
+        "value": 1,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Запас сил",
+        "x": 310,
+        "y": 0,
+        "effect": "health",
+        "value": 12,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ]
+    ]
+  },
+  "brokenCross": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Разрушенный крест",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      }
+    ],
+    "links": []
+  },
+  "necromancer": {
+    "nodes": [
+      {
+        "id": "root",
+        "name": "Некромант",
+        "x": 0,
+        "y": 0,
+        "effect": "root",
+        "value": 0,
+        "cost": 0
+      },
+      {
+        "id": "skill1",
+        "name": "Сбор душ",
+        "x": 155,
+        "y": -70,
+        "effect": "leech",
+        "value": 2,
+        "cost": 1
+      },
+      {
+        "id": "skill2",
+        "name": "Костяная броня",
+        "x": 310,
+        "y": 0,
+        "effect": "armor",
+        "value": 8,
+        "cost": 2
+      }
+    ],
+    "links": [
+      [
+        "root",
+        "skill1"
+      ],
+      [
+        "skill1",
+        "skill2"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+#run-info:not([hidden]){position:absolute;top:23px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;white-space:nowrap;font:600 13px system-ui;z-index:2}
+#run-info b{color:#ffe8b9;text-shadow:0 2px 3px #060915,0 0 5px #030711}
+#run-info button{padding:7px 12px;border-radius:4px}
+.wave-summary{display:flex;align-items:center;gap:10px}
+.enemy-badge{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #ba7960;border-radius:4px;background:linear-gradient(#402431,#221a27);box-shadow:0 2px 4px #090c16;color:#ffd2ad}
+.enemy-badge svg{width:17px;height:17px;color:#f4c18b}
+.enemy-badge strong{padding-left:7px;border-left:1px solid #895c52;color:#ffedca;font:700 16px monospace}
+#town-panel{width:min(470px,94vw);padding:24px;background:radial-gradient(ellipse at top,#2a3040,#131925 74%);border-color:#b69562}
+#town-panel h1{margin:4px 0 18px;color:#ffe1a3;font-size:clamp(21px,5vw,29px)}
+.town-kicker,#edition{margin:10px 0;color:#d4b485;font:600 12px system-ui;letter-spacing:.08em}
+#town-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0;text-align:left}
+#town-counts div{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;min-width:0;padding:11px 8px;background:#101623;border:1px solid #504838;border-bottom:2px solid var(--roof);border-radius:3px}
+#town-counts div::before{content:"";height:17px;background:var(--roof);clip-path:polygon(50% 0,100% 46%,89% 46%,89% 100%,61% 100%,61% 71%,39% 71%,39% 100%,11% 100%,11% 46%,0 46%)}
+#town-counts dt{font:600 13px system-ui}
+#town-counts dd{margin:0;color:var(--roof);font:bold 17px monospace}
+#town-totals{color:#d4b485;font:600 13px system-ui}
+@media(max-width:400px){
+  #town-panel{padding:18px}
+  #town-counts{grid-template-columns:1fr}
+}
+#bag{display:flex;align-items:center;gap:6px}
+#bag svg{width:24px;height:24px}
+#attack svg{width:42px;height:42px}
+#next-wave:not([hidden]){background:#732339;border-color:#d8aa6c;color:#ffebbd}
+#next-wave:disabled{opacity:.8;cursor:default;background:#292633;border-color:#9d805e}
+#notice{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);text-align:center;background:#100e1dea;border:1px solid #bb955a;padding:8px 16px;font:600 14px system-ui;pointer-events:none;z-index:3}
+#counter{position:absolute;left:0;top:0;height:0;pointer-events:none;container-type:inline-size}
+#camp-bones{position:absolute;z-index:1;pointer-events:none;transform:translateX(-50%);white-space:nowrap;padding:5px 13px;border:1px solid #d5a35c;border-radius:5px;background:#16101ef5;box-shadow:0 2px 5px #090715;color:#ffe4a6;font:bold clamp(13px,2vmin,21px) monospace}
+#counter button,#gear-ring button{margin:0;position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);padding:0;aspect-ratio:1;color:var(--ink);touch-action:manipulation}
+#counter button{pointer-events:auto;width:17%;top:0;border:none;box-shadow:none;background:none}
+#counter button:has(> .relic:only-child){width:17%;top:0}
+#counter button:before{content:'';position:absolute;bottom:13%;width:74%;height:19%;border-radius:50%;background:radial-gradient(ellipse,#130714de,transparent 72%);transition:transform .3s,opacity .3s}
+#counter .relic{position:relative;width:77%;display:grid;place-items:center;isolation:isolate;transform:translateY(-5%);transition:transform .28s cubic-bezier(.2,.8,.3,1)}
+#counter .relic svg{width:100%;filter:drop-shadow(1px 3px 1px #18091b);transition:filter .25s}
+#counter .relic:before,#counter .relic:after{content:'';position:absolute;pointer-events:none;opacity:0;transition:opacity .25s}
+#counter .relic:before{inset:-50%;z-index:-1;background:radial-gradient(ellipse,color-mix(in srgb,var(--ink) 72%,white) 0%,var(--ink) 12%,transparent 68%);scale:.45;transition:scale .32s,opacity .3s}
+#counter .relic:after{width:4px;height:4px;background:#fffbe1;box-shadow:-22px 6px 0 -1px var(--ink),19px -16px 0 -1px white,25px 13px 0 var(--ink),-18px -14px 0 var(--ink),-8px 20px 0 -1px white;rotate:12deg}
+#counter button:is(:hover,:focus-visible){z-index:1}
+#counter button:is(:hover,:focus-visible):before{transform:scaleX(.68);opacity:.7}
+#counter button:is(:hover,:focus-visible) .relic{transform:translateY(-36%) scale(1.13);animation:levitate 1.9s ease-in-out infinite}
+#counter button:is(:hover,:focus-visible) .relic:before{opacity:.65;scale:1}
+#counter button:is(:hover,:focus-visible) .relic:after{animation:flecks 1.6s ease-out infinite}
+#counter button:is(:hover,:focus-visible) svg{filter:drop-shadow(0 2px 1px #170c1e) drop-shadow(0 0 3px var(--ink));stroke:#fff8e5}
+#counter button:is(:hover,:focus-visible) b{border-color:var(--ink);color:white}
+@keyframes levitate{0%,100%{translate:0 0}50%{translate:0 -8%}}
+@keyframes flecks{0%{translate:0 16px;opacity:0}42%{opacity:1}100%{translate:0 -18px;opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  #counter button:is(:hover,:focus-visible) .relic,#counter button:is(:hover,:focus-visible) .relic:after{animation:none}
+}
+#counter button b{position:absolute;top:91%;display:flex;align-items:center;justify-content:center;gap:1cqw;border:1px solid #bc8a55;background:#261724;min-width:14cqw;padding:.5cqw 1cqw;border-radius:3px;color:#ffe9bf;font:bold min(5.3cqw,16px) monospace;box-shadow:0 2px 3px #160b17}
+#counter button b:before{content:'';width:min(4.8cqw,12px);height:min(2.6cqw,7px);background:#e6d4ad;clip-path:polygon(0 18%,18% 0,34% 24%,66% 24%,82% 0,100% 18%,90% 48%,100% 82%,82% 100%,66% 76%,34% 76%,18% 100%,0 82%,10% 50%)}
+#item-tip strong:before{content:'◆';font-size:12px;color:var(--ink);margin-right:7px}
+body:has(#upgrades[open]) :is(#counter,#camp-bones){visibility:hidden}
+#gear-ring{width:min(96vw,83dvh,630px);aspect-ratio:1;padding:0;border:0;background:none;box-shadow:none;overflow:visible;outline:0}
+#gear-ring::backdrop{background:radial-gradient(circle at center,transparent 6%,#0708147a 31%,#050813c7 75%)}
+#gear-ring[open]{animation:unfold .2s ease-out}
+@keyframes unfold{from{opacity:0;scale:.45}to{opacity:1;scale:1}}
+#gear-ring:before,#gear-ring:after{content:'';position:absolute;inset:14%;border-radius:50%;border:1px solid #efca8473;pointer-events:none}
+#gear-ring:after{inset:16%;border:1px dashed #edc68350}
+#gear-ring button{width:18%;min-width:50px;z-index:1;border-radius:50%;background:radial-gradient(#293144,#101522 75%);border:2px solid #ab8b58;box-shadow:0 0 0 4px #0c0e18,inset 0 0 0 5px #141927,inset 0 0 0 6px #836540}
+#gear-ring button svg{width:62%;filter:drop-shadow(1px 2px 1px #050610)}
+#gear-ring button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 4px #080b15,0 0 22px var(--ink),inset 0 0 18px #ffffff20}
+#gear-ring button[aria-pressed=true]:after{content:'';position:absolute;bottom:3%;width:8px;height:8px;background:var(--ink);transform:rotate(45deg)}
+#gear-ring button:hover,#gear-ring button:focus-visible{border-color:#ffe9b7;transform:translate(-50%,-50%) scale(1.09)}
+#item-tip{position:fixed;inset:auto;margin:0;pointer-events:none;background:#0e1320fa;border:1px solid #be955e;color:#ddd7ce;max-width:min(286px,94vw);padding:11px 14px;box-shadow:0 4px 15px #080914c9;font:13px/1.5 system-ui;border-radius:4px}
+#item-tip strong{color:#ffe3ab;font:bold 17px Georgia}
+#item-tip div{color:#f0e8d3;margin:6px 0}
+#item-tip b{font:bold 11px monospace;color:#ffb7a2;border:1px solid #9c554d;padding:1px 4px;margin-right:4px}
+@media(max-width:1100px){
+  #run-info:not([hidden]){top:124px;left:100px;transform:none;flex-direction:column;align-items:flex-start;gap:6px}
+}
+#arena-coins:not([hidden]){grid-column:1/-1;display:grid;gap:4px}
+#arena-coins span{display:grid;grid-template-columns:40px auto;gap:9px;align-items:center;margin:0;border-top:1px solid #71553788;padding-top:5px;pointer-events:auto}
+#arena-coins span svg,#arena-coins span img{justify-self:center}
+#arena-coins svg,#arena-coins img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}
+#arena-coins span:first-child img,#arena-coins span:last-child img{width:36px;height:36px}
+#arena-coins b{font:bold 17px monospace}
+#arena-coins span{position:relative}
+#arena-coins span:not(.discovered) img{filter:grayscale(1) brightness(.25)}
+#arena-coins span:not(.discovered)::before{content:'?';position:absolute;z-index:1;inset:6px auto 0 0;width:40px;display:grid;place-items:center;font:bold 25px monospace;color:#fff2cc;text-shadow:0 2px 3px #000}
+#arena-coins .discovered{cursor:help}
+#arena-coins .discovered:is(:hover,:focus)::after{content:attr(data-tip);position:absolute;z-index:3;left:calc(100% + 16px);top:50%;transform:translateY(-50%);width:min(255px,54vw);padding:10px 12px;border:1px solid #c8a568;background:#101724fa;color:#ffedc9;box-shadow:0 3px 10px #0009;font:600 15px/1.4 sans-serif;white-space:normal;pointer-events:none}
+#camp-bones{max-width:95vw;text-align:center}
