@@ -567,7 +567,7 @@ function frame(now){
     c.save();c.translate(0,-25);drawHealth(c,p,now,p===player);c.restore();
     c.textAlign='center';c.font='bold 14px system-ui';
     c.fillStyle=p.copy?'#ffd8a0':colors[p.id];c.strokeStyle='#080c15';c.lineWidth=4;
-    const label=p.target.name+(p===player?' · Вы':'')+` · ${p.hp}`;
+    const label=p.target.name+(p===player?' · Вы':'');
     c.strokeText(label,0,0);c.fillText(label,0,0);
     c.restore();
     // Talent effects and summoned allies are visible only to their owner.
