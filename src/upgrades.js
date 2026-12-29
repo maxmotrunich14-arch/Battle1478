@@ -36,9 +36,14 @@ const ornaments={
   darkMage:'M0-39V40M-31-22 30 23M-31 23 31-22M0-20Q6-8 19-14Q12 0 19 14Q5 8 0 20Q-6 8-19 14Q-12 0-19-14Q-6-8 0-20Z'
 };
 
-function sector({id,name,color},i,talents){
+// PvP preview: only these schools stay open, the rest are shown locked.
+const previewOpen=new Set(['archer','mage']);
+const previewLocked=new Set(branches.filter(b=>!previewOpen.has(b.id)).map(b=>b.id));
+const previewHint='В PvP доступны: Лесной отряд и Магия';
+
+function sector({id,name,color},i,talents,previewLock=false){
   const angle=i*90-45,upper=i<2;
-  const locked=!talents.unlocked(id);
+  const locked=!talents.unlocked(id)||previewLock;
   const ready=talents.availableCount(id);
   const arc=upper?'M-137 -121 A183 183 0 0 1 137 -121':'M137 -201 A243 243 0 0 0 -137 -201';
   return `<g role="button" aria-label="${name}${ready?`, доступно талантов: ${ready}`:''}" aria-disabled="${locked}" data-ready="${ready}" tabindex="0" data-branch="${id}" style="color:${color}" transform="rotate(${angle})">
@@ -62,11 +67,11 @@ function sector({id,name,color},i,talents){
   </g>`;
 }
 
-function mainRing(talents){
+function mainRing(talents,preview=false){
   return `<svg viewBox="-280 -280 560 560" aria-label="Школы прокачки">
     <circle r="158" stroke="#c9a267" stroke-width="2" fill="none"/>
     <circle r="151" stroke="#e6bf7577" stroke-width="2" stroke-dasharray="2 8" fill="none"/>
-    ${branches.map((school,i)=>sector(school,i,talents)).join('')}
+    ${branches.map((school,i)=>sector(school,i,talents,preview&&previewLocked.has(school.id))).join('')}
     <g pointer-events="none">${branches.map((_,i)=>`<g transform="rotate(${90*i})">
       <path d="M0 -151V-246" stroke="#bd9656" stroke-width="2"/>
       <path d="M0 -274 13 -252 0 -221 -13 -252Z" fill="#1b1a27" stroke="#e5be79" stroke-width="3"/>
@@ -150,20 +155,25 @@ export function createUpgradeWheel(dialog,talents){
   const preview=!talents;
   talents??={populated:()=>true,unlocked:()=>true,studied:()=>false,availableCount:()=>0,requirement:()=>''};
   let school=null;
-  const hint=()=>preview?'Просмотр классов без прокачки':`Очки: ${talents.points}`;
+  const hint=()=>preview?previewHint:`Очки: ${talents.points}`;
   function explain(item){
     const id=item.dataset.branch||item.dataset.sub;
-    dialog.querySelector('.slots').textContent=talents.requirement(id)||hint();
+    const text=preview&&previewLocked.has(id)?'Класс пока закрыт':talents.requirement(id)||hint();
+    dialog.querySelector('.slots').textContent=text;
   }
   function render(){
     dialog.classList.toggle('subclass-view',!!school);
     dialog.innerHTML=`<h2>${school?.name??(preview?'Классы':'Прокачка')}</h2>
-      ${school?treePage(school,talents):mainRing(talents)}
+      ${school?treePage(school,talents):mainRing(talents,preview)}
       <div class="slots" aria-live="polite">${hint()}</div>
       <button data-close autofocus><kbd>E</kbd> Закрыть</button>`;
     if(preview){
       for(const node of dialog.querySelectorAll('[data-talents],.ready-badge,.subnode-count'))node.remove();
-      for(const node of dialog.querySelectorAll('[data-sub]'))node.disabled=true;
+      for(const node of dialog.querySelectorAll('[data-sub]')){node.disabled=true;node.classList.add('preview-open')}
+      for(const node of dialog.querySelectorAll('[data-branch]')){
+        const locked=previewLocked.has(node.dataset.branch);
+        node.classList.add(locked?'preview-locked':'preview-open');
+      }
     }
     for(const item of dialog.querySelectorAll('[data-branch],[data-sub]')){
       const id=item.dataset.branch||item.dataset.sub;

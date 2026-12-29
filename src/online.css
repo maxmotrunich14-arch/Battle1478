@@ -45,6 +45,23 @@ button:disabled{opacity:.55;cursor:default}
 #inventory canvas,#bag-icon{position:static;flex:none;width:72px;height:72px;background:#090d16;border:1px solid #675941}
 #inventory .bag-actions button{flex:1}
 #upgrades .subnode:disabled{opacity:1;cursor:default}
+/* PvP classes preview: the archer and mage schools stay open and glow, the other two are locked. */
+#upgrades [data-branch].preview-open{animation:preview-open-pulse 2.4s ease-in-out infinite}
+#upgrades [data-branch].preview-open .slice{fill:color-mix(in srgb,currentColor 26%,#10182a);stroke:currentColor;stroke-width:4}
+#upgrades [data-branch].preview-open .symbol{filter:drop-shadow(0 0 8px currentColor) drop-shadow(0 0 3px currentColor)}
+#upgrades [data-branch].preview-open text{fill:#fff9e8}
+#upgrades [data-branch].preview-open:is(:hover,:focus-visible) .slice{fill:color-mix(in srgb,currentColor 38%,#10182a);stroke:#fff6dc;stroke-width:5}
+@keyframes preview-open-pulse{50%{filter:drop-shadow(0 0 11px color-mix(in srgb,currentColor 70%,transparent))}}
+#upgrades [data-branch].preview-locked{opacity:.88;filter:none;cursor:help}
+#upgrades [data-branch].preview-locked .slice{fill:#0b1120;stroke:#6f6554;stroke-width:3}
+#upgrades [data-branch].preview-locked .symbol{filter:grayscale(.85) brightness(.5);opacity:.7}
+#upgrades [data-branch].preview-locked text{fill:#a79e8e}
+#upgrades [data-branch].preview-locked:is(:hover,:focus-visible) .slice{fill:#0b1120;stroke:#8a7d66}
+#upgrades [data-branch].preview-locked:is(:hover,:focus-visible) .symbol{filter:grayscale(.85) brightness(.55);opacity:.75}
+#upgrades .subnode.preview-open:disabled{opacity:1;cursor:default}
+#upgrades .subnode.preview-open:disabled .subnode-art{border-color:color-mix(in srgb,var(--sub-color) 72%,#fff0b7);filter:none;box-shadow:0 0 0 4px #080d17,0 0 0 6px #e8c27c,0 0 0 7px #070b12,0 0 24px color-mix(in srgb,var(--sub-color) 58%,transparent),inset 0 0 14px #02050a}
+#upgrades .subnode.preview-open:disabled .subnode-name{color:#fff4dc;border-color:color-mix(in srgb,var(--sub-color) 55%,#c9a267);background:linear-gradient(#1c2739,#0d1420)}
+#upgrades .subnode.preview-open:disabled .subnode-rune{color:var(--sub-color);border-color:color-mix(in srgb,var(--sub-color) 70%,#d6b779)}
 #shoot,#roll{position:absolute;bottom:24px;right:20px;width:86px;height:86px;border-radius:50%;touch-action:none;user-select:none;background:#80223bed;border:2px solid #f0c47d}
 #roll{right:118px;width:76px;height:76px;background:#164451ed;font-size:13px;padding:0}
 #result{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:95%;background:#101725ed;color:#ffe5a1;padding:24px;border:2px solid #d6ae67;font:bold 24px Georgia;text-align:center;white-space:pre-line}
