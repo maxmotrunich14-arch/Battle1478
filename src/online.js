@@ -492,10 +492,10 @@ window.addEventListener('resize',resize);
 // Three empty slots above the local hero; future skill icons and cooldowns will live here.
 function drawSkillSlots(c){
   for(const x of [-27,0,27]){
-    c.beginPath();c.arc(x,-33,10.5,0,Math.PI*2);
+    c.beginPath();c.arc(x,16,10.5,0,Math.PI*2);
     c.fillStyle='#0b101ce6';c.fill();
     c.lineWidth=2;c.strokeStyle='#c9a267';c.stroke();
-    c.beginPath();c.arc(x,-33,7.6,0,Math.PI*2);
+    c.beginPath();c.arc(x,16,7.6,0,Math.PI*2);
     c.lineWidth=1;c.strokeStyle='#e6bf7566';c.stroke();
   }
 }
@@ -563,7 +563,8 @@ function frame(now){
     c.translate(p.x,p.y-48-13/scale);
     c.scale(1/scale,1/scale);
     if(p===player)drawSkillSlots(c);
-    drawHealth(c,p,now,p===player);
+    // Health bar sits above the nickname; the local skill slots sit below it, right above the hero.
+    c.save();c.translate(0,-25);drawHealth(c,p,now,p===player);c.restore();
     c.textAlign='center';c.font='bold 14px system-ui';
     c.fillStyle=p.copy?'#ffd8a0':colors[p.id];c.strokeStyle='#080c15';c.lineWidth=4;
     const label=p.target.name+(p===player?' · Вы':'')+` · ${p.hp}`;
