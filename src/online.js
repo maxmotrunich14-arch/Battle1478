@@ -560,7 +560,7 @@ function frame(now){
     c.restore();
     if(!p.hp)continue;
     c.save();
-    c.translate(p.x,p.y-48-19/scale);
+    c.translate(p.x,p.y-48-26/scale);
     c.scale(1/scale,1/scale);
     if(p===player)drawSkillSlots(c);
     // Health bar sits above the nickname; the local skill slots sit below it, right above the hero.
