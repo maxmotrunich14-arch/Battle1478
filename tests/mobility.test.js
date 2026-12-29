@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {startDodge,stepDodge,stepLunge,rollTemperament,dodgeRules,dodgeCharge} from '../src/mobility.js';
+import {startDodge,stepDodge,stepLunge,rollTemperament,dodgeRules} from '../src/mobility.js';
 
 const hero=()=>({x:200,y:0,hp:100,radius:30});
 const soldier=target=>({x:0,y:0,radius:38,assaultTarget:target,
@@ -61,19 +61,9 @@ test('Dodge moves a fixed distance and avoids the locked attack line',()=>{
   assert.ok(u.x<0);
   assert.ok(Math.abs(h.y-dodgeRules.distance)<1e-6);
   assert.equal(startDodge(h,1,0),false);
-  for(let i=0;i<60;i++){stepDodge(h,.03);stepLunge(u,h,.03)}
+  for(let i=0;i<40;i++){stepDodge(h,.03);stepLunge(u,h,.03)}
   assert.equal(u.lungeHit,null);
   assert.ok(startDodge(h,1,1));
-});
-
-test('Dodge cooldown lasts 1.8 seconds and its ring fills steadily',()=>{
-  const h=hero();
-  assert.equal(dodgeRules.cooldown,1.8);
-  assert.equal(startDodge(h,1,0),true);
-  assert.equal(h.dodgeCooldown,1.8);
-  assert.equal(dodgeCharge(1.8),0);
-  assert.ok(Math.abs(dodgeCharge(.9)-.5)<1e-10);
-  assert.equal(dodgeCharge(0),1);
 });
 
 test('Temperaments affect chance; the locked endpoint includes the windup step',()=>{

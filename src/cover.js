@@ -1,5 +1,4 @@
 import {wallDistance} from './arena.js';
-import {playerHitbox} from './units/hitbox.js';
 
 // Two staggered parapets. The rectangle includes the visible stone face.
 export const walls=[
@@ -8,31 +7,13 @@ export const walls=[
 ];
 
 export function blockMovement(p,oldX,oldY){
-  const dx=p.x-oldX,dy=p.y-oldY;
-  let earliest=1;
-  let collided=false;
+  const r=p.radius;
   for(const w of walls){
-    // Match the same body rectangle used by arrow contacts, rather than the
-    // wider circular movement radius. This prevents corner snagging on rolls.
-    const l=w.x-playerHitbox.halfWidth,right=w.x+w.w+playerHitbox.halfWidth;
-    const top=w.y-playerHitbox.offsetY-playerHitbox.halfHeight;
-    const bottom=w.y+w.h-playerHitbox.offsetY+playerHitbox.halfHeight;
-    let enter=-Infinity,exit=Infinity;
-    for(const [origin,delta,min,max] of [[oldX,dx,l,right],[oldY,dy,top,bottom]]){
-      if(Math.abs(delta)<1e-9){
-        if(origin<=min||origin>=max){enter=Infinity;break}
-        continue;
-      }
-      const a=(min-origin)/delta,b=(max-origin)/delta;
-      enter=Math.max(enter,Math.min(a,b));
-      exit=Math.min(exit,Math.max(a,b));
-    }
-    if(enter<=exit&&exit>=0&&enter>=0&&enter<earliest){earliest=enter;collided=true}
-  }
-  if(collided){
-    const safe=Math.max(0,earliest-1e-4);
-    p.x=oldX+dx*safe;
-    p.y=oldY+dy*safe;
+    const l=w.x-r,right=w.x+w.w+r,top=w.y-r,bottom=w.y+w.h+r;
+    if(p.x<=l||p.x>=right||p.y<=top||p.y>=bottom)continue;
+    if(oldX<=l)p.x=l;
+    else if(oldX>=right)p.x=right;
+    else p.y=oldY<=top?top:bottom;
   }
 }
 

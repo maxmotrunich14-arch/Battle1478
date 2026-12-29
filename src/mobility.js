@@ -1,18 +1,9 @@
-export const dodgeRules={id:'dash',distance:125,duration:.16,cooldown:1.8};
-// The equipped dodge type drives its HUD icon. More dodge types can be added
-// here and selected through p.dodgeId without changing the cooldown widget.
-export const dodgeTypes={
-  dash:{id:'dash',icon:'dash',name:'Рывок',color:'#7df7df',glow:'#45ffd9'}
-};
-export const getDodge=id=>dodgeTypes[id]??dodgeTypes.dash;
-export const dodgeCharge=(remaining,bonus=0,cooldown=dodgeRules.cooldown)=>
-  1-Math.max(0,Math.min(1,remaining/(cooldown*(1-bonus/100))));
+export const dodgeRules={distance:125,duration:.16,cooldown:1.2};
 
 export function startDodge(p,x,y){
   const norm=Math.hypot(x,y);
   if(!p.hp||p.dodgeCooldown>0||norm<.05)return false;
-  const dodge=getDodge(p.dodgeId);
-  p.dodge={id:dodge.id,x:x/norm,y:y/norm,left:dodgeRules.duration};
+  p.dodge={x:x/norm,y:y/norm,left:dodgeRules.duration};
   p.dodgeCooldown=dodgeRules.cooldown*(1-(p.dodgeBonus||0)/100);
   const ambush=p.skills?.get('ambush');
   if(ambush)ambush.wait=0;

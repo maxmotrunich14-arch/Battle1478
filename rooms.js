@@ -2,7 +2,7 @@ import {randomBytes} from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
 import {advance} from './src/networkMovement.js';
 import {initLoot,dropBone,collect,heal} from './src/roomLoot.js';
-import {beginDraw,fire,spawn,stepArrows,damage,drawCharge,drawMs,minimumDraw,spawnCopy,reviveCopy} from './src/duel.js';
+import {beginDraw,fire,spawn,stepArrows,damage,drawCharge,spawnCopy,reviveCopy} from './src/duel.js';
 import {createShooter} from './src/shooter.js';
 import {weapons} from './src/units/catalog.js';
 import {dodgeRules} from './src/mobility.js';
@@ -186,7 +186,6 @@ export function attachRooms(server){
         room={code,title:clean(m.title,28)||`Арена: ${name}`,members:new Set(),round:0,arrows:[],arrowId:0};
         initLoot(room);
         room.solo=m.solo===true;
-        room.soloShoot=room.solo&&m.soloShoot===true;
         room.ffa=!room.solo&&m.ffa===true;
         room.capacity=room.solo?1:room.ffa&&m.capacity===3?3:capacity;
         rooms.set(code,room);
@@ -207,8 +206,7 @@ export function attachRooms(server){
       ws.lastMove=now;
       room.members.add(ws);
       if(room.ffa?room.members.size===room.capacity:room.members.size<=2)resetRound(room,now);
-      send(ws,{type:'joined',code:room.code,title:room.title,id,capacity:room.capacity,ffa:room.ffa,
-        solo:room.solo,soloShoot:room.soloShoot});
+      send(ws,{type:'joined',code:room.code,title:room.title,id,capacity:room.capacity,ffa:room.ffa,solo:room.solo});
       lobby();
     });
   });
@@ -228,18 +226,6 @@ export function attachRooms(server){
         if(room.copy)reviveCopy(room.copy,now);
       }
       const targetsInRoom=room.copy?[...players,room.copy]:players;
-      if(!room.result&&room.soloShoot&&room.copy?.hp&&players[0]?.hp){
-        const bot=room.copy,target=players[0];
-        const angle=Math.atan2(target.y-bot.y,target.x-bot.x);
-        if(bot.drawStarted==null){
-          if(now>=(bot.aiReady||0))beginDraw(bot,angle,now);
-        }else if(now-bot.drawStarted>=drawMs(bot)*minimumDraw){
-          bot.aim=angle;
-          fire(room,bot,angle,now);
-          bot.aiReady=now+700;
-          bot.drawStarted=null;
-        }
-      }
       stepArrows(room,targetsInRoom,step,now);
       for(const p of players){
         p.drawCharge=drawCharge(p,p.drawStarted,now);

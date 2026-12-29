@@ -19,7 +19,6 @@ import {drawCharge,minimumDraw,bowRange} from './duel.js';
 import {drawWalls,clearRange} from './cover.js';
 import {rounds} from './ffa.js';
 import {dodgeRules} from './mobility.js';
-import {drawDodgeHud} from './dodgeHud.js';
 import {sfx} from './audio.js';
 import {drawSkills} from './progression/skills.js';
 
@@ -92,13 +91,12 @@ function enter(type,code){
   sfx.unlock();
   $('error').textContent='';
   const mode=$('mode').value;
-  send({type,name,code,title:$('title').value.trim(),solo:mode==='solo',soloShoot:$('bot-shoot').checked,
+  send({type,name,code,title:$('title').value.trim(),solo:mode==='solo',
     ffa:mode==='ffa3'||mode==='ffa4',capacity:mode==='ffa3'?3:4});
 }
 $('mode').onchange=()=>{
   const solo=$('mode').value==='solo';
   $('title-label').hidden=solo;
-  $('bot-option').hidden=!solo;
   $('create').querySelector('button').textContent=solo?'Начать тренировку':'Создать комнату';
 };
 $('mode').onchange();
@@ -135,7 +133,6 @@ function receive(m){
   if(m.type==='left')menu();
   if(m.type==='joined'){
     room=m;
-    room.soloShoot=!!m.soloShoot;
     document.activeElement?.blur();
     $('lobby').hidden=true;
     $('hud').hidden=false;
@@ -214,7 +211,6 @@ function receive(m){
       actor.pierce=p.pierce||0;
       actor.haste=p.haste||0;
       actor.dodgeBonus=p.dodgeBonus||0;
-      actor.dodgeId=p.dodgeId||'dash';
       actor.archerCount=p.archerCount||0;
       actor.skills=new Map(p.skills||[]);
       actor.traits=p.traits||{};
@@ -505,7 +501,6 @@ function frame(now){
   for(const p of actors.values()){
     p.hurtFlash=Math.max(0,p.hurtFlash-dt);
     if(p===player)continue;
-    p.dodgeCooldown=Math.max(0,(p.dodgeCooldown||0)-dt);
     const t=p.target,k=1-Math.exp(-22*dt),x=(t.x-p.x)*k,y=(t.y-p.y)*k;
     p.x+=x;p.y+=y;p.facing=t.facing;
     p.vx=x/(dt||1);p.vy=y/(dt||1);
@@ -563,12 +558,6 @@ function frame(now){
     c.fillStyle=p.copy?'#ffd8a0':colors[p.id];c.strokeStyle='#080c15';c.lineWidth=4;
     const label=p.target.name+(p===player?' · Вы':'')+` · ${p.hp}`;
     c.strokeText(label,0,0);c.fillText(label,0,0);
-    c.restore();
-    c.save();
-    c.translate(p.x,p.y-90/scale);
-    c.scale(1/scale,1/scale);
-    const cooldown=p===player?Math.max(0,(rollReady-now)/1000):p.dodgeCooldown||0;
-    drawDodgeHud(c,{cooldown,bonus:p.dodgeBonus||0,type:p.dodgeId,active:!!p.dodge,showDodge:!p.copy,now});
     c.restore();
     drawSkills(c,p);
     for(const ally of p.target.archers||[]){

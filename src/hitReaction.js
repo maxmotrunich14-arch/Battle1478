@@ -43,6 +43,7 @@ export function drawReaction(c,p,now,draw){
 export function drawHealth(c,p,now,local){
   const hit=p.reaction,age=hit?now-hit.start:Infinity;
   const width=64*p.hp/p.maxHp;
+  c.fillStyle='#160f19';c.fillRect(-34,3,68,9);
   if(age<520&&hit.before>p.hp){
     c.fillStyle='#ffdd94';
     c.fillRect(-32,5,width+64*(hit.before-p.hp)/p.maxHp*(1-out((age-140)/380)),5);
