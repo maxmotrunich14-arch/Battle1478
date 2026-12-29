@@ -8,7 +8,6 @@ import {createUpgradeWheel} from './upgrades.js';
 import {buildArena,drawGates,drawFires,worldScale} from './arena.js';
 import {drawPlayer,player} from './player.js';
 import {storage} from './settings.js';
-import {showIntro} from './intro.js';
 import {advance,reconcile} from './networkMovement.js';
 import {drawBow,drawBowCharge} from './weapons/visuals/bow.js';
 import {drawWeapon as drawArcher} from './allies.js';
@@ -292,7 +291,6 @@ function connect(attempt=1){
   };
 }
 $('retry').onclick=()=>connect();
-if(import.meta.env.VITE_SHOW_INTRO!=='false')showIntro();
 connect();
 
 function resetInput(){
