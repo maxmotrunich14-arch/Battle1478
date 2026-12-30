@@ -1,9 +1,18 @@
 import {vision} from './arenaMagic.js';
-export const offers=[
-  {id:'quiver',name:'Лёгкая тетива',text:'На 10% меньше времени на натяжение'},
-  {id:'boots',name:'Сапоги гонца',text:'+8% к скорости бега'},
-  {id:'guard',name:'Костяная броня',text:'−2 урона от первого удара, минимум 1'}
-];
+export const arenaRounds=4;
+export function scoreMatch(room){
+  const scores=Array.from(room.members??[],({player:p})=>({id:p.id,name:p.name,wins:p.wins||0}))
+    .sort((a,b)=>b.wins-a.wins);
+  const result=room.result;
+  result.scores=scores;
+  result.final=room.round>=(room.roundLimit??arenaRounds);
+  if(!result.final||room.solo||!scores.length)return;
+  if(scores[0].wins===scores[1]?.wins){
+    room.roundLimit=room.round+2;
+    result.extended=true;
+    result.final=false;
+  }else result.champion=scores[0];
+}
 
 export function prepare(room){
   room.start=Infinity;
@@ -11,8 +20,6 @@ export function prepare(room){
   for(const {player:p} of room.members){
     p.arenaMode=true;
     p.speed=186;
-    p.guardCharge=false;
-    p.purchase=null;
     p.blindUntil=p.blindReady=0;
     p.blindArmed=false;
     p.nightUntil=p.nightReady=p.sentinelsUntil=p.sentinelsReady=p.darkUntil=p.fearUntil=p.slowUntil=0;
@@ -23,33 +30,25 @@ export function prepare(room){
 export function phase(room,now){
   if(room.ffa||!room.round||room.result)return;
   if(room.start===Infinity)return 'ready';
-  if(now<room.countAt)return 'shop';
+  if(now<room.countAt)return 'upgrade';
   if(now<room.start)return 'count';
 }
 
 export function checkReady(room,now){
   if(phase(room,now)!=='ready'||room.ready.size!==room.members.size)return;
   room.closed=true;
-  scheduleFight(room,now+(room.shopMs??10000));
+  scheduleFight(room,now+(room.upgradeMs??10000));
   return true;
 }
 
 function scheduleFight(room,countAt){
   room.countAt=countAt;
   room.start=room.countAt+(room.countMs??3000);
-  room.nextDrop=room.start+900;
+  room.nextDrop=room.start+4500;
 }
 
-export function skipShop(room,now){
-  if(room.solo&&phase(room,now)==='shop')scheduleFight(room,now);
-}
-
-export function buy(room,p,id,now){
-  if(phase(room,now)!=='shop'||p.purchase||!offers.some(o=>o.id===id))return false;
-  p.purchase=id;
-  if(id==='boots')p.speed=186*1.08;
-  if(id==='guard')p.guardCharge=true;
-  return true;
+export function skipUpgrade(room,now){
+  if(room.solo&&phase(room,now)==='upgrade')scheduleFight(room,now);
 }
 
 export function visiblePlayer(viewer,p,now){
@@ -63,7 +62,7 @@ export function visiblePlayer(viewer,p,now){
 export function track(ws,now){
   const p=ws.player;
   if(!p.arenaMode)return;
-  p.speed=186*(p.purchase==='boots'?1.08:1)*(p.nightUntil>now?1.1:1);
+  p.speed=186*(p.nightUntil>now?1.1:1);
   if(!p.talents.includes('trail'))return;
   const points=ws.trail??=[];
   let near=false,lit=false;

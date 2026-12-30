@@ -26,7 +26,7 @@ export function fountainPoints(piles,random=Math.random){
 export function rainBones(room,now){
   if(now<room.nextDrop||room.loot.piles.length>97||room.loot.piles.filter(p=>p.fountain).length>=9)return;
   const points=fountainPoints(room.loot.piles);
-  room.nextDrop=now+(points.length?8000:1500);
+  room.nextDrop=now+(points.length?(room.ffa?8000:40000):1500);
   for(let i=0;i<points.length;i++){
     const born=now+i*180;
     room.loot.piles.push({...points[i],amount:1,fountain:true,born,ready:born+1250});
@@ -51,6 +51,14 @@ export function dropBone(room,p,angle,now){
   room.loot.addDrop(point.x,point.y).ready=now+800;
 }
 
+export function claimPile(room,owner,index){
+  const [pile]=room.loot.piles.splice(index,1);
+  if(!owner.infiniteBones)owner.bones+=pile.amount;
+  const bonus=!!pile.fountain&&!room.ffa;
+  if(bonus)owner.xp=(owner.xp??0)+1;
+  (room.pickups??=[]).push({id:owner.id,x:pile.x,y:pile.y,amount:pile.amount,remains:pile.remains,bonus});
+}
+
 export function collect(room,players,now){
   const piles=room.loot.piles;
   for(let i=piles.length-1;i>=0;i--){
@@ -61,10 +69,6 @@ export function collect(room,players,now){
       const d=Math.hypot(p.x-pile.x,p.y-pile.y);
       if(p.hp&&d<best){best=d;owner=p}
     }
-    if(owner){
-      if(!owner.infiniteBones)owner.bones+=pile.amount;
-      (room.pickups??=[]).push({id:owner.id,x:pile.x,y:pile.y,amount:pile.amount,remains:pile.remains});
-      piles.splice(i,1);
-    }
+    if(owner)claimPile(room,owner,i);
   }
 }

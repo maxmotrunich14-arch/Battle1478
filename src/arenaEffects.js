@@ -69,12 +69,24 @@ export function drawNight(c,camera,scale,left,overview){
 
 export function drawMist(c,p,now){
   c.save();c.translate(p.x,p.y);
-  for(let i=0;i<6;i++){
-    const t=i*2.4+now*.003;
-    const x=Math.cos(t)*12-p.vx*i*.04,y=Math.sin(t)*19-p.vy*i*.04;
-    const g=c.createRadialGradient(x,y,0,x,y,48);
-    g.addColorStop(0,'#68588666');g.addColorStop(.38,'#100d26aa');g.addColorStop(1,'#09071900');
-    c.fillStyle=g;c.fillRect(x-48,y-48,96,96);
+  const t=now*.001;
+  const puff=c.createRadialGradient(0,0,0,0,0,1);
+  puff.addColorStop(0,'#030412');puff.addColorStop(.48,'#080719eb');
+  puff.addColorStop(.76,'#231d3d88');puff.addColorStop(1,'#40335600');
+  c.fillStyle=puff;
+  for(let i=0;i<32;i++){
+    const age=(t*(.65+.06*(i%4))+i*.618)%1,a=i*2.4+t*1.8;
+    const r=13+age*21,drift=age*age*.36;
+    c.save();
+    c.translate(Math.cos(a)*(12+age*23)-p.vx*drift,30-age*83+Math.sin(a*2)*9-p.vy*drift);
+    c.rotate(a);c.scale(r,r*.79);
+    c.globalAlpha=Math.sin(age*Math.PI)*.88;
+    c.fillRect(-1,-1,2,2);c.restore();
+  }
+  for(let i=0;i<9;i++){
+    const age=(i*.37+t*.52)%1,x=Math.sin(i*7+t*2)*32-p.vx*age*.26,y=16-age*78-p.vy*age*.26;
+    c.globalAlpha=.42*Math.sin(age*Math.PI);c.strokeStyle='#a091c9';c.lineWidth=1.6;
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+12*Math.cos(i+t),y-5,x+3,y-13);c.stroke();
   }
   c.restore();
 }

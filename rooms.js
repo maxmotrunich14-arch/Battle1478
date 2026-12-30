@@ -13,7 +13,7 @@ import {finishRound,rewardRound,rounds,preparation} from './src/ffa.js';
 import {learn,hasTalent,effectOf,schools,summon,revealNearby,stepBows,shadowStrike,volley,orb,ward,nova} from './src/darkTalents.js';
 import {stepTrainingBot} from './src/trainingBot.js';
 import {activate,pulse,flee,magicState,vision} from './src/arenaMagic.js';
-import {prepare,phase,checkReady,buy,track,visiblePlayer,skipShop} from './src/arenaRounds.js';
+import {prepare,phase,checkReady,arenaRounds,track,visiblePlayer,skipUpgrade} from './src/arenaRounds.js';
 import {heroSchools,heroSubclasses} from './src/heroTree.js';
 
 function combatants(room){
@@ -111,7 +111,7 @@ export function roomOriginAllowed(req){
   return hosts.has(normalise(url.host.toLowerCase()));
 }
 
-export function attachRooms(server,prepMs=preparation,{shopMs=10000,countMs=3000}={}){
+export function attachRooms(server,prepMs=preparation,{upgradeMs=10000,countMs=3000}={}){
   const rooms=new Map();
   const sockets=new WebSocketServer({noServer:true,maxPayload:1024});
   server.on('upgrade',(req,socket,head)=>{
@@ -172,15 +172,12 @@ export function attachRooms(server,prepMs=preparation,{shopMs=10000,countMs=3000
           return;
         }
         const stage=phase(ws.room,now);
-        if(stage){
+        if(stage&&!(stage==='upgrade'&&['learn','subclass'].includes(m.type))){
           if(stage==='ready'&&m.type==='ready'){
             ws.room.ready.add(ws);
             if(checkReady(ws.room,now))lobby();
-          }else if(m.type==='skip-shop')skipShop(ws.room,now);
-          else if(m.type==='buy'){
-            if(buy(ws.room,ws.player,m.id,now))skipShop(ws.room,now);
-          }
-          else if(m.type==='learn'||m.type==='subclass')send(ws,{type:'talents',error:'Таланты доступны в бою.'});
+          }else if(m.type==='skip-upgrade')skipUpgrade(ws.room,now);
+          else if(m.type==='learn'||m.type==='subclass')send(ws,{type:'talents',error:'Сейчас прокачка недоступна.'});
           return;
         }
         if(m.type==='blind'&&!ws.room.ffa&&hasTalent(ws.player,'blind')){
@@ -208,7 +205,7 @@ export function attachRooms(server,prepMs=preparation,{shopMs=10000,countMs=3000
           return;
         }
         if(m.type==='finish-training'&&ws.room.solo&&!ws.room.skeleton?.hp){
-          ws.room.result={winner:ws.player.id,text:'Скелет побеждён.',final:ws.room.round>=rounds,until:now+4000};
+          ws.room.result={winner:ws.player.id,text:'Скелет побеждён.',final:ws.room.round>=arenaRounds,until:now+4000};
           rewardRound(ws.room);
           return;
         }
@@ -333,7 +330,7 @@ export function attachRooms(server,prepMs=preparation,{shopMs=10000,countMs=3000
       room.members.add(ws);
       if(!room.round&&(room.solo||room.members.size===(room.ffa?room.capacity:2))){
         room.preparation=prepMs;
-        room.shopMs=shopMs;room.countMs=countMs;
+        room.upgradeMs=upgradeMs;room.countMs=countMs;
         resetRound(room,now);
         if(room.ffa)room.closed=true;
       }
@@ -346,7 +343,7 @@ export function attachRooms(server,prepMs=preparation,{shopMs=10000,countMs=3000
     for(const room of rooms.values()){
       if(room.result&&!room.result.final&&now>=room.result.until)resetRound(room,now);
       const stage=phase(room,now);
-      const prep=stage==='ready'?1:stage==='shop'?Math.ceil((room.countAt-now)/1000):
+      const prep=stage==='ready'?1:stage==='upgrade'?Math.ceil((room.countAt-now)/1000):
         room.round&&Number.isFinite(room.start)?Math.max(0,Math.ceil((room.start-now)/1000)):0;
       const fighting=room.round&&!prep&&!room.result;
       if(fighting&&!room.closed){room.closed=true;lobby()}
@@ -413,6 +410,8 @@ export function attachRooms(server,prepMs=preparation,{shopMs=10000,countMs=3000
         if(ws.bufferedAmount>=65536)continue;
         ws.sentMarks=ws.trail?.length||0;
         send(ws,{type:'state',stage,serverTime:now,marks:marks?.length?marks:undefined,
+        roundLimit:room.ffa?rounds:room.roundLimit??arenaRounds,
+        dropSeconds:fighting&&!room.ffa?Math.max(0,Math.ceil((room.nextDrop-now)/1000)):undefined,
         ready:room.ready?.has(ws),readyCount:room.ready?.size,
         night,vision:vision(ws.player,now),
         blind:Math.max(0,Math.max(ws.player.blindUntil||0,ws.player.darkUntil||0,ws.player.fearUntil||0)-now),

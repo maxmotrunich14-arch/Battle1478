@@ -1,6 +1,7 @@
 import {schoolNames,tierTalents,canLearn,tierLearned} from './darkTalents.js';
 import {portraits} from './art/levels.js';
 import {subArt} from './upgradeArt.js';
+import {icon} from './talentBar.js';
 import './paths.css';
 
 const marks=[
@@ -21,9 +22,11 @@ export function createPaths(panel,choose,onBack=()=>{}){
       ${portraits[view].map((url,i)=>`<section class="tier">
         <div class="form">${state.arenaMode&&i>=level?'◇':`<img src="${url}" alt="${schoolNames[view]}, уровень ${i+1}">`}<strong>Ур. ${i+1}</strong></div>
         ${tierTalents(view,i,state.arenaMode).map((t,j)=>{
+          if(state.arenaMode&&i&&!tierLearned(state,view,i-1))
+            return `<div class="mystery" aria-label="Изучи талант уровня ${i}"><span>?</span></div>`;
           const known=learned.includes(t.id),locked=!canLearn(state,view,t.id);
           return `<button class="ability" data-learn="${t.id}" ${locked?'disabled':''} aria-pressed="${known}">
-            <svg viewBox="0 0 32 32" aria-hidden="true">${marks[j]}</svg>
+            ${state.arenaMode?icon(t.id):`<svg viewBox="0 0 32 32" aria-hidden="true">${marks[j]}</svg>`}
             <strong>${t.name}</strong><em>${t.kind}</em><span>${t.text}</span>
             <b>${known?'✓ Изучено':i&&!tierLearned(state,view,i-1)?`Нужен ур. ${i}`:`◆ ${t.cost??1} очко таланта`}</b>
           </button>`;

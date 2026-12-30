@@ -9,20 +9,20 @@ import {spawn,beginDraw,fire,stepArrows,damage} from '../src/duel.js';
 import {finishRound,rewardRound} from '../src/ffa.js';
 import {clearRange} from '../src/cover.js';
 
-test('Arena grants both players one point per completed round and ends after three',()=>{
+test('Arena retains earned points and plays four regular rounds',()=>{
   const a=spawn(0,'A'),b=spawn(1,'B');
   const room={round:0,members:new Set([{player:a},{player:b}])};
-  for(let i=1;i<=3;i++){
+  for(let i=1;i<=4;i++){
     resetRound(room,i*20000);
     assert.equal(room.start,Infinity);
     assert.equal(room.ready.size,0);
-    assert.equal(a.xp,[0,1,3][i-1]);
+    assert.equal(a.xp,[0,1,3,5][i-1]);
     assert.equal(a.speed,186);
     assert.equal(a.haste,0);
     damage(room,b,20,a,i*20000+14000);
-    assert.equal(room.result.final,i===3);
+    assert.equal(room.result.final,i===4);
     rewardRound(room);
-    const expected=[1,3,5][i-1];
+    const expected=[1,3,5,5][i-1];
     assert.deepEqual([a.xp,b.xp],[expected,expected]);
     assert.equal(room.result.scores[0].wins,i);
   }
@@ -173,7 +173,7 @@ test('Room upgrades accept the public host forwarded by Railway and reject forei
 
 test('Rooms synchronize movement, enforce capacity and remove empty rooms',{timeout:5000},async t=>{
   const server=createServer();
-  attachRooms(server,600,{shopMs:300,countMs:200});
+  attachRooms(server,600,{upgradeMs:300,countMs:200});
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   const clients=[];
@@ -211,8 +211,8 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   assert.equal(solo.copy.hp,20);
   assert.equal(solo.mobs,undefined);
   send(host,'ready',{round:solo.round});
-  await wait(host,'state',m=>m.stage==='shop');
-  send(host,'skip-shop',{round:solo.round});
+  await wait(host,'state',m=>m.stage==='upgrade');
+  send(host,'skip-upgrade',{round:solo.round});
   await wait(host,'state',m=>m.stage==='count');
   const moving=await wait(host,'state',m=>m.copy&&m.copy.x!==solo.copy.x);
   assert.deepEqual([moving.skeleton.x,moving.skeleton.y],[solo.skeleton.x,solo.skeleton.y]);
@@ -263,10 +263,9 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   for(const ws of [host,guest,b])send(ws,'ready',{round:initial.round});
   assert.equal((await wait(guest,'state',m=>m.readyCount===3)).stage,'ready');
   send(c,'ready',{round:initial.round});
-  await wait(guest,'state',m=>m.stage==='shop');
-  send(guest,'buy',{round:initial.round,id:'quiver'});
-  send(guest,'buy',{round:initial.round,id:'boots'});
-  assert.equal((await wait(guest,'state',m=>m.stage==='count')).players[1].purchase,'quiver');
+  await wait(guest,'state',m=>m.stage==='upgrade');
+  send(guest,'subclass',{round:initial.round,branch:'archer',subclass:'forest'});
+  assert.equal((await wait(guest,'state',m=>m.stage==='count')).players[1].subclass,'forest');
   const combat=await wait(guest,'state',m=>!m.prep);
   assert.equal(combat.players[0].ack,0);
   assert.equal(combat.players[0].haste,0);

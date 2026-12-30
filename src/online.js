@@ -8,7 +8,7 @@ import {items} from './weapons/catalog.js';
 import {ink,iconURL,healingFlask} from './art/pixels.js';
 import {createPaths} from './paths.js';
 import {createUpgradeWheel} from './upgrades.js';
-import {offers} from './arenaRounds.js';
+import {updateBar} from './talentBar.js';
 import {drawTrail,drawDarkness,drawShift,drawMagic,drawNight,drawMist} from './arenaEffects.js';
 import {heroSubclasses,heroSchools} from './heroTree.js';
 import {canLearn} from './darkTalents.js';
@@ -40,7 +40,7 @@ let ws,room,stick,sequence=0,lastSent=0,previous=0;
 let aim=0,aimTouch=null,rollRequested=false,rollReady=0,shotReady=0,lastAim=0,sentAim=0;
 let drawLocalStart=0,mouseDraw=false,spaceDraw=false;
 const playable=()=>room?.round&&!room.prep&&!room.result&&player.hp>0;
-$('ready').onclick=()=>send({type:room.stage==='shop'?'skip-shop':'ready',round:room.round});
+$('ready').onclick=()=>send({type:room.stage==='upgrade'?'skip-upgrade':'ready',round:room.round});
 $('training-cheats').hidden=true;
 for(const [resource,id,label] of [
   ['talents','infinite-talents','Очки талантов'],
@@ -49,20 +49,30 @@ for(const [resource,id,label] of [
   $(id).onclick=()=>send({type:'training-toggle',resource,round:room.round});
   $(id).dataset.label=label;
 }
-const shopIcons={
-  quiver:'M5 27Q30 30 27 5L5 27M8 8L24 24M8 15V8H15',
-  boots:'M10 4H23L20 17L28 23V27H6L9 16ZM8 21H24M10 9H22M15 13H21',
-  guard:'M16 3L28 8V14Q27 24 16 29Q5 24 4 14V8ZM16 8V23M10 13H22'
-};
-$('choices').innerHTML=offers.map(o=>`<button data-buy="${o.id}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${shopIcons[o.id]}"/></svg>${o.name}<em>${o.text}</em></button>`).join('');
-$('choices').onclick=e=>{
-  const id=e.target.closest('button')?.dataset.buy;
-  if(id&&room?.stage==='shop')send({type:'buy',id,round:room.round});
+$('drop-clock').onclick=openTalentWheel;
+$('talent-bar').onclick=e=>{
+  const control=e.target.closest('[data-control]')?.dataset.control;
+  if(!playable())return;
+  if(control==='roll')requestRoll();
+  else if(control)$(control).click();
 };
 $('blind').onclick=()=>{if(playable())send({type:'blind',round:room.round})};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function updateStage(m,self){
+  const previousStage=room.stage;
   room.stage=m.stage;
+  if(previousStage==='upgrade'&&m.stage!=='upgrade'){
+    wheel.reset();paths.close();
+    for(const panel of [$('upgrades'),$('paths')])delete panel.dataset.timer;
+  }
+  if(m.stage==='upgrade'&&previousStage!=='upgrade')openTalentWheel();
+  const fighting=!!m.round&&!m.stage&&!m.result;
+  $('drop-clock').hidden=!fighting;
+  if(fighting){
+    const label=`Фонтан: ${m.dropSeconds?m.dropSeconds+' с':'нет места'} · ◆ ${self.infiniteTalents?'∞':self.xp} · E`;
+    if($('drop-clock').textContent!==label)$('drop-clock').textContent=label;
+  }
+  updateBar($('talent-bar'),self,m,fighting);
   room.vision=m.vision;
   room.night=m.result?0:m.night;
   room.blind=m.blind&&!m.result?m.blind:0;
@@ -73,13 +83,12 @@ function updateStage(m,self){
     const label=self.blindArmed?'Где я??? · Заряжено':m.blindWait?`Где я??? · ${m.blindWait} с`:'Где я??? · C';
     if($('blind').textContent!==label)$('blind').textContent=label;
   }
-  const key=[m.stage,m.prep,m.readyCount,m.ready,m.players.length,self.purchase].join('/');
+  const key=[m.stage,m.prep,m.readyCount,m.ready,m.players.length].join('/');
   if(room.stageKey===key)return;
   room.stageKey=key;
-  $('choices').hidden=m.stage!=='shop';
   if(!m.stage){delete $('hud').dataset.stage;return}
   $('hud').dataset.stage=m.stage;
-  const skip=room.solo&&m.stage==='shop';
+  const skip=room.solo&&m.stage==='upgrade';
   $('ready').hidden=m.stage!=='ready'&&!skip;
   $('ready').disabled=!skip&&!!m.ready;
   $('ready').textContent=skip?'Пропустить · W':m.ready?`Готовы ${m.readyCount}/${m.players.length}`:'Готов · W';
@@ -90,13 +99,9 @@ function updateStage(m,self){
     count.getAnimations().forEach(a=>a.cancel());
     if(!reduced.matches)count.animate([{transform:'scale(1.09)',opacity:.8},{transform:'scale(1)',opacity:1}],{duration:180,easing:'ease-out'});
   }
-  if(m.stage==='shop'){
-    const item=offers.find(o=>o.id===self.purchase);
-    count.textContent=`Лавка · ${m.prep} с · ${item?'Куплено: '+item.name:'1 жетон на этот раунд'}`;
-    for(const b of $('choices').children){
-      b.disabled=!!item;
-      b.classList.toggle('picked',b.dataset.buy===item?.id);
-    }
+  if(m.stage==='upgrade'){
+    count.textContent=`Прокачка · E · ${m.prep} с`;
+    for(const panel of [$('upgrades'),$('paths')])panel.dataset.timer=`${m.prep} с${skip?' · W пропустить':''}`;
   }
 }
 let hero,pendingSubclass;
@@ -192,7 +197,8 @@ function closeTalents(){
 }
 function resetRound(){
   delete $('hud').dataset.stage;
-  $('choices').hidden=$('blind').hidden=true;
+  $('talent-bar').hidden=$('drop-clock').hidden=$('blind').hidden=true;
+  for(const panel of [$('upgrades'),$('paths')])delete panel.dataset.timer;
   if(!room?.ffa)keys.clear();
   delete player.shift;
   $('overview').setAttribute('aria-pressed','false');
@@ -276,6 +282,7 @@ function receive(m){
   if(m.type==='left')menu();
   if(m.type==='joined'){
     room=m;
+    $('hud').classList.toggle('arena-mode',!m.ffa);
     room.trail=[];
     document.activeElement?.blur();
     $('lobby').hidden=true;
@@ -353,6 +360,12 @@ function receive(m){
       $('countdown').textContent=`Раунд ${m.round}/${rounds} · ${prep} с · ${readyToLearn?'Выбери талант на E':'Подготовка'}`;
     }
     room.snapshot=performance.now();
+    const bonus=m.pickups?.filter(p=>p.id===room.id&&p.bonus).length;
+    if(bonus){
+      room.bonusUntil=room.snapshot+950;
+      notify(`+${bonus} ◆ · Прокачка на E`);
+    }
+    $('drop-clock').classList.toggle('gained',room.bonusUntil>room.snapshot);
     for(const pickup of m.pickups??[]){
       room.pickups.push({...pickup,start:room.snapshot});
       if(pickup.id===room.id)sfx.bonePickup();
@@ -364,7 +377,7 @@ function receive(m){
     refreshBag(hp,maxHp,self.infiniteBones?Infinity:bones,healed);
     $('result').hidden=!!m.round&&!m.result;
     if(!m.round){
-      $('result').textContent=`Ожидаем игроков ${m.players.length}/${room.ffa?room.capacity:2}\n${rounds} раунда`;
+        $('result').textContent=`Ожидаем игроков ${m.players.length}/${room.ffa?room.capacity:2}\n${m.roundLimit} раунда`;
     }else if(room.ffa&&m.result){
       const title=m.result.final?'Матч завершён':`Раунд ${m.round} завершён`;
       const rows=m.result.scores.map(s=>`${s.name}${s.id===room.id?' (вы)':''}  ·  ${s.dealt}`).join('\n');
@@ -374,12 +387,13 @@ function receive(m){
     }else if(m.result){
       const title=m.result.loser===room.id?'Поражение':m.result.winner===room.id?'Победа!':'Раунд завершён';
       const scores=m.result.scores?.map(s=>`${s.name} · ${s.wins}`).join('\n')||'';
-      const reward=roundRewardText(m.round);
-      const text=m.result.final?`Матч завершён${m.result.winner!=null?' · '+reward:''}\n${scores?'Победы по раундам\n'+scores:m.result.text}`:
-        `${title} · ${reward}\n${m.result.text}\nСледующий раунд через ${m.result.seconds} с`;
+      const reward=m.round<=3?' · '+roundRewardText(m.round):'';
+      const end=m.result.champion?`Победитель матча: ${m.result.champion.name}`:'Матч завершён';
+      const text=m.result.final?`${end}\n${scores||m.result.text}`:
+        `${title}${reward}\n${scores||m.result.text}${m.result.extended?'\nНичья · ещё два раунда':''}\nСледующий раунд через ${m.result.seconds} с`;
       if($('result').textContent!==text)$('result').textContent=text;
     }
-    const size=room.ffa&&m.round?`FFA ${m.round}/${rounds} · в живых: ${m.players.filter(p=>p.hp).length}${hp?'':' · наблюдение'}`:m.round?`Раунд ${m.round}/${rounds}`:`${m.players.length}/${room.capacity}`;
+    const size=room.ffa&&m.round?`FFA ${m.round}/${rounds} · в живых: ${m.players.filter(p=>p.hp).length}${hp?'':' · наблюдение'}`:m.round?`Раунд ${m.round}/${m.roundLimit}`:`${m.players.length}/${room.capacity}`;
     if($('size').textContent!==size)$('size').textContent=size;
     const bodies=m.players.filter(p=>!p.concealed);
     if(m.copy)bodies.push(m.copy);
@@ -413,7 +427,6 @@ function receive(m){
       if(p.arenaMode&&p.level>actor.level&&!reduced.matches){
         actor.shift={start:performance.now(),from:actor.level,wait:p.id===room.id&&paths.open};
       }
-      actor.purchase=p.purchase;
       actor.branch=p.branch;actor.level=p.level;actor.talents=p.talents;actor.invisible=p.invisible;
       actor.squadWait=p.squadWait;
       actor.waits=p.waits||{};
@@ -455,7 +468,7 @@ function receive(m){
   }
 }
 function openTalentWheel(){
-  if(!room?.round||room.result||room.stage||!hero?.hp)return;
+  if(!room?.round||room.result||(room.stage&&room.stage!=='upgrade')||!hero?.hp)return;
   resetInput();
   if(paths.open){paths.close();return}
   if(hero.arenaMode&&hero.subclass){paths.show();return}
@@ -545,6 +558,7 @@ $('heal').onclick=()=>{if(room)send({type:'heal',round:room.round})};
 window.addEventListener('keydown',e=>{
   if(!room)return;
   if(room.stage&&e.code!=='Escape'){
+    if(room.stage==='upgrade'&&e.code==='KeyE'&&!e.repeat)openTalentWheel();
     if(e.code==='KeyW'&&!$('ready').hidden&&!e.repeat)$('ready').click();
     return;
   }
@@ -794,7 +808,7 @@ function frame(now){
       c.fillStyle='#05091370';
       c.fillRect(0,0,innerWidth,innerHeight);
       c.save();
-      c.translate(innerWidth/2,innerHeight*(room.stage==='shop'?.32:.42));
+      c.translate(innerWidth/2,innerHeight*(room.stage==='upgrade'?.32:.42));
       const zoom=Math.min(2,innerHeight/350);
       c.scale(zoom,zoom);
       c.translate(-player.x,-player.y);
@@ -869,7 +883,7 @@ function frame(now){
     c.save();
     c.translate(p.x,p.y-48-(p===player?30:12)/scale);
     c.scale(1/scale,1/scale);
-    if(p===player)drawSkillSlots(c);
+    if(p===player&&room.ffa)drawSkillSlots(c);
     // Health bar sits above the nickname; the local skill slots sit below it, right above the hero.
     c.save();c.translate(0,-25);drawHealth(c,p,now,p===player);c.restore();
     c.textAlign='center';c.font='600 12px system-ui';

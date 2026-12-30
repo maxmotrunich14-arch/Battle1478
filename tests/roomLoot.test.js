@@ -17,13 +17,34 @@ test('Centre releases three staggered bones that cannot be collected in flight',
   assert.equal(p.bones,0);
   collect(room,[p],first.ready);
   assert.equal(p.bones,1);
+  assert.equal(p.xp,1);
+  assert.equal(room.nextDrop,40900);
   assert.equal(room.loot.piles.length,2);
+});
+
+test('A thrown bone cannot grant a second talent point; FFA retains its original timing and rewards',()=>{
+  for(const ffa of [false,true]){
+    const room={ffa,nextDrop:0},p=spawn(0,'А');
+    initLoot(room);
+    rainBones(room,0);
+    assert.equal(room.nextDrop,ffa?8000:40000);
+    const first=room.loot.piles[0];
+    p.x=first.x;p.y=first.y;
+    collect(room,[p],2000);
+    assert.equal(p.xp,ffa?0:1);
+    dropBone(room,p,Math.atan2(p.y,p.x),2100);
+    const thrown=room.loot.piles.at(-1);
+    p.x=thrown.x;p.y=thrown.y;
+    collect(room,[p],3000);
+    assert.equal(p.bones,1);
+    assert.equal(p.xp,ffa?0:1);
+  }
 });
 
 test('Central fountain never launches bones onto an occupied landing spot',()=>{
   const room={nextDrop:900};
   initLoot(room);
-  for(const now of [900,8900,16900]){
+  for(const now of [900,40900,80900]){
     rainBones(room,now);
     for(let i=0;i<room.loot.piles.length;i++){
       const p=room.loot.piles[i];

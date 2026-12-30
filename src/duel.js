@@ -1,7 +1,9 @@
 import {arena} from './arena.js';
 import {interception,onStrike} from './arenaMagic.js';
 import {clearRange} from './cover.js';
-import {finishRound,rounds,rewardRound} from './ffa.js';
+import {finishRound,rewardRound} from './ffa.js';
+import {scoreMatch} from './arenaRounds.js';
+import {claimPile} from './roomLoot.js';
 import {playerHitbox} from './units/hitbox.js';
 import {attackStats} from './progression/model.js';
 import {items} from './weapons/catalog.js';
@@ -11,7 +13,7 @@ import {hasTalent,talentEffect,drawFactor,bowDamageBonus,extraPierce,outgoingMul
 
 export const minimumDraw=items.bow.attack.projectile.minCharge;
 export const bowRange=charge=>items.bow.reach*Math.max(minimumDraw,Math.min(1,charge));
-export const drawMs=p=>attackStats(items.bow,p).duration*1000*drawFactor(p)*(p.purchase==='quiver'?.9:1)/
+export const drawMs=p=>attackStats(items.bow,p).duration*1000*drawFactor(p)/
   (hasTalent(p,'marksman')?1.2:1);
 export function drawCharge(p,start,now){
   if(start==null)return 0;
@@ -79,7 +81,6 @@ export function damage(room,p,amount,attacker,now,random=Math.random){
   if(attacker?.arenaMode&&hasTalent(attacker,'marksman')&&random()<.5)output*=2;
   if(attacker&&attacker!==p)output*=outgoingMultiplier(attacker,p,now)*echoMultiplier(attacker);
   output*=incomingMultiplier(p);
-  if(p.guardCharge){output-=2;p.guardCharge=false}
   p.hp=Math.max(0,p.hp-Math.max(1,Math.round(output*(1-(p.armor||0)/100)*
     (1-guard/100)*(p.shieldTime>0?.5:1))));
   p.hurtFlash=.24;
@@ -109,9 +110,8 @@ export function damage(room,p,amount,attacker,now,random=Math.random){
   if(!p.hp){
     room.result={winner:attacker.id,loser:p.id,text:`${attacker.name} побеждает!`,until:now+4000};
     attacker.wins=(attacker.wins||0)+1;
-    room.result.final=room.round>=rounds;
+    scoreMatch(room);
     rewardRound(room);
-    room.result.scores=Array.from(room.members??[],({player})=>({name:player.name,wins:player.wins||0}));
     attacker.progress?.kill();
     room.arrows=[];
   }
@@ -156,9 +156,7 @@ export function stepArrows(room,players,dt,now){
         if(!q.fountain||q.ready>now)continue;
         const t=Math.max(0,Math.min(end,((q.x-a.x)*dx+(q.y-a.y)*dy)/(distance*distance)));
         if(Math.hypot(a.x+t*dx-q.x,a.y+t*dy-q.y)>28)continue;
-        piles.splice(i,1);
-        if(!owner.infiniteBones)owner.bones+=q.amount;
-        (room.pickups??=[]).push({id:owner.id,x:q.x,y:q.y,amount:q.amount});
+        claimPile(room,owner,i);
       }
     }
     const targets=players.filter(p=>p!==owner&&p.hp&&!p.dodge);

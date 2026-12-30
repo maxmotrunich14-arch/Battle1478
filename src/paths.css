@@ -16,6 +16,10 @@
 #paths .tier{display:grid;grid-template-columns:78px repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
 #paths .form{display:grid;place-content:center;justify-items:center;gap:6px;color:var(--accent);font:13px system-ui}
 #paths .form img{height:58px}
+#paths .mystery{display:grid;place-items:center;min-height:90px;border:1px solid #474642;background:radial-gradient(ellipse,#28303a,#101722 78%);border-radius:5px}
+#paths .mystery span{display:grid;place-items:center;position:relative;width:42px;height:42px;border:1px solid #806d48;border-radius:50%;font:bold 28px Georgia;color:#dbc38b;text-shadow:0 0 12px #ffc86677}
+#paths .mystery span:before{content:"";position:absolute;inset:-1px;transform:rotate(45deg);border:1px solid #b9985e66}
+:is(#paths,#upgrades)[open][data-timer]::after{content:attr(data-timer);position:fixed;top:5px;left:50%;transform:translateX(-50%);z-index:12;padding:4px 14px;background:#101722ef;color:#ffdb90;border:1px solid #ac8953;border-radius:20px;font:600 13px system-ui;white-space:nowrap;pointer-events:none}
 #paths .ability{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 10px;opacity:1;background:linear-gradient(#253439,#121b25);text-align:center}
 #paths .ability svg{width:32px;height:32px;fill:none;stroke:var(--accent);stroke-width:2}
 #paths .ability strong{font:700 18px Georgia}

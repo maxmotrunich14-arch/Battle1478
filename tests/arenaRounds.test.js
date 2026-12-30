@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {resetRound} from '../rooms.js';
-import {phase,checkReady,buy,track,visiblePlayer,skipShop} from '../src/arenaRounds.js';
+import {phase,checkReady,track,visiblePlayer,skipUpgrade,scoreMatch} from '../src/arenaRounds.js';
 import {learn} from '../src/darkTalents.js';
 import {spawn,stepArrows} from '../src/duel.js';
 
@@ -12,35 +12,43 @@ function game(){
   return {room,a,b,p:a.player,q:b.player};
 }
 
-test('Ready, timed shop and countdown repeat each round',()=>{
+test('Ready, timed upgrades and countdown repeat each round',()=>{
   const {room,a,b,p}=game();
   room.ready.add(a);
   checkReady(room,15000);
   assert.equal(phase(room,20000),'ready');
-  assert.equal(buy(room,p,'boots',20000),false);
   room.ready.add(b);
   checkReady(room,20000);
-  skipShop(room,20100);
-  assert.equal(phase(room,29999),'shop');
-  assert.ok(buy(room,p,'boots',29999));
-  assert.equal(buy(room,p,'guard',29999),false);
+  skipUpgrade(room,20100);
+  assert.equal(phase(room,29999),'upgrade');
   assert.equal(phase(room,30000),'count');
   assert.equal(phase(room,32999),'count');
   assert.equal(phase(room,33000),undefined);
   resetRound(room,40000);
   assert.equal(p.speed,186);
-  assert.equal(p.purchase,null);
   assert.equal(room.ready.size,0);
 });
 
-test('Solo can skip the shop once and keeps the full countdown',()=>{
+test('Solo can skip upgrades once and keeps the full countdown',()=>{
   const room={solo:true,round:1,start:Infinity,ready:new Set([1]),members:new Set([1])};
   checkReady(room,100);
-  skipShop(room,350);
-  skipShop(room,700);
+  skipUpgrade(room,350);
+  skipUpgrade(room,700);
   assert.equal(phase(room,3349),'count');
   assert.equal(phase(room,3350),undefined);
-  assert.equal(room.nextDrop,4250);
+  assert.equal(room.nextDrop,7850);
+});
+
+test('Repeated ties add pairs; match winner can differ from the last round winner',()=>{
+  const {room,p,q}=game();
+  for(const [n,x,y,final] of [[4,2,2,false],[5,3,2,false],[6,3,3,false],[7,4,3,false],[8,5,3,true],[4,3,1,true]]){
+    if(n===4)room.roundLimit=4;
+    room.round=n;p.wins=x;q.wins=y;room.result={winner:q.id};
+    scoreMatch(room);
+    assert.equal(room.result.final,final);
+    if(x===y)assert.equal(room.roundLimit,n+2);
+    if(final)assert.equal(room.result.champion.id,p.id);
+  }
 });
 
 test('Arena and FFA keep separate second tiers and both unlock tier three',()=>{
@@ -82,6 +90,7 @@ test('Arrow sweeps landed fountain loot only and spends blindness on a damaging 
   assert.ok(p.blindArmed);
   stepArrows(room,[p,q],.3,1000);
   assert.equal(p.bones,1);
+  assert.equal(p.xp,1);
   assert.equal(room.loot.piles.length,3);
   assert.equal(room.pickups[0].id,p.id);
   assert.equal(q.blindUntil,6000);
