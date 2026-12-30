@@ -6,6 +6,7 @@
 <link rel="icon" href="data:,">
 <canvas id="field" aria-label="Арена. Движение: WASD, стрелки или касание"></canvas>
 <main id="lobby">
+  <output id="version" aria-label="Версия игры">Пре-супер-альфа 0.0.3</output>
   <section>
     <header><span>АРЕНА &nbsp; / &nbsp; PvP</span><span id="status" role="status">Подключение…</span></header>
     <h1>Кровавая арена</h1>
@@ -53,7 +54,7 @@
   <button id="summon" hidden>Мой отряд рядом · R</button>
   <button id="blind" hidden>Где я??? · C</button>
   <button id="finish-training" hidden>Завершить раунд</button>
-  <small>WASD / стрелки · удерживай ЛКМ / пробел — натянуть лук · Shift / F — <span id="evade-name">кувырок</span></small>
+  <small>WASD / стрелки · <span id="weapon-help">удерживай ЛКМ / пробел — натянуть лук</span> · Shift / F — <span id="evade-name">кувырок</span></small>
   <button id="roll">Кувырок</button>
   <button id="shoot">Лук</button>
   <output id="result" hidden></output>

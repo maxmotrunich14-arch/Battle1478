@@ -220,17 +220,6 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
     send(host,command.type,{round:solo.round,branch:'archer',...command});
     assert.ok((await wait(host,'talents')).error);
   }
-  send(host,'subclass',{round:solo.round,branch:'archer',subclass:'forest'});
-  const selected=await wait(host,'state',m=>m.players[0].subclass==='forest');
-  assert.equal(selected.players[0].xp,3);
-  send(host,'subclass',{round:solo.round,branch:'mage',subclass:'darkArts'});
-  assert.ok((await wait(host,'talents')).error);
-  const learnedState=wait(host,'state',m=>m.players[0]?.talents?.length===3);
-  for(const id of ['veil','squad','sight'])send(host,'learn',{round:solo.round,branch:'archer',id});
-  const learned=await learnedState;
-  assert.equal(learned.players[0].xp,0);
-  assert.equal(learned.players[0].level,1);
-  assert.deepEqual(learned.players[0].talents,['veil','squad','sight']);
   send(extra,'join',{code:training.code});
   assert.equal((await wait(extra,'error')).text,'Комната не найдена');
   send(host,'leave');
@@ -267,6 +256,10 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   send(guest,'subclass',{round:initial.round,branch:'archer',subclass:'forest'});
   assert.equal((await wait(guest,'state',m=>m.stage==='count')).players[1].subclass,'forest');
   const combat=await wait(guest,'state',m=>!m.prep);
+  send(guest,'subclass',{round:initial.round,branch:'mage',subclass:'darkArts'});
+  assert.ok((await wait(guest,'talents')).error);
+  send(guest,'learn',{round:initial.round,branch:'archer',id:'veil'});
+  assert.ok((await wait(guest,'talents')).error);
   assert.equal(combat.players[0].ack,0);
   assert.equal(combat.players[0].haste,0);
   assert.equal(combat.players[0].speed,186);

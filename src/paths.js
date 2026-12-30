@@ -57,7 +57,10 @@ export function createPaths(panel,choose,onBack=()=>{}){
   }
   panel.onclick=e=>{
     const b=e.target.closest('button');
-    if(e.target===panel||b?.hasAttribute('data-close'))return panel.close();
+    if(e.target===panel||b?.hasAttribute('data-close')){
+      if(state?.arenaMode&&panel.open)return;
+      return panel.close();
+    }
     if(!b||b.disabled)return;
     if(b.hasAttribute('data-back')){panel.close();onBack();return}
     choose(state.branch,b.dataset.learn);

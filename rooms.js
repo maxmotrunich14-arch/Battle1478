@@ -166,17 +166,21 @@ export function attachRooms(server,prepMs=preparation,{upgradeMs=10000,countMs=3
           return;
         }
         if(!ws.room.round||ws.room.result||!ws.player.hp||m.round!==ws.room.round)return;
-        if(m.type==='training-toggle'&&ws.room.solo&&['talents','bones'].includes(m.resource)){
+        const stage=phase(ws.room,now);
+        if(m.type==='training-toggle'&&ws.room.solo&&stage==='ready'&&['talents','bones'].includes(m.resource)){
           const key=m.resource==='talents'?'infiniteTalents':'infiniteBones';
           ws.player[key]=!ws.player[key];
           return;
         }
-        const stage=phase(ws.room,now);
+        if(!ws.room.ffa&&['learn','subclass'].includes(m.type)&&stage!=='upgrade'){
+          send(ws,{type:'talents',error:'Таланты доступны только между раундами.'});
+          return;
+        }
         if(stage&&!(stage==='upgrade'&&['learn','subclass'].includes(m.type))){
           if(stage==='ready'&&m.type==='ready'){
             ws.room.ready.add(ws);
             if(checkReady(ws.room,now))lobby();
-          }else if(m.type==='skip-upgrade')skipUpgrade(ws.room,now);
+          }else if(m.type==='skip-upgrade'&&ws.room.solo)skipUpgrade(ws.room,now);
           else if(m.type==='learn'||m.type==='subclass')send(ws,{type:'talents',error:'Сейчас прокачка недоступна.'});
           return;
         }

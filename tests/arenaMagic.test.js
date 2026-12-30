@@ -4,6 +4,7 @@ import {spawn,damage,drawCharge,drawMs,stepArrows} from '../src/duel.js';
 import {activate,monsters,flee,pulse,vision} from '../src/arenaMagic.js';
 import {track,visiblePlayer} from '../src/arenaRounds.js';
 import {learn} from '../src/darkTalents.js';
+import {magicOrbAppearance} from '../src/magicProjectiles.js';
 
 function hero(branch,skills){
   const p=spawn(0,'Тест');
@@ -11,6 +12,14 @@ function hero(branch,skills){
   for(const skill of skills)assert.ok(learn(p,branch,skill));
   return p;
 }
+test('Only the arena mage replaces arrows with purple variations of magic bolts',()=>{
+  const mage=hero('mage',['fear']),archer=hero('archer',['veil']);
+  assert.deepEqual(magicOrbAppearance(mage,0),{magic:true,orbStyle:0});
+  assert.deepEqual(magicOrbAppearance(mage,1),{magic:true,orbStyle:1});
+  assert.deepEqual(magicOrbAppearance(mage,2),{magic:true,orbStyle:2});
+  assert.equal(magicOrbAppearance(archer,0),null);
+  assert.equal(magicOrbAppearance({...mage,arenaMode:false},0),null);
+});
 test('Night stacks with hunter and expires mid-draw, critical hits roll per hit',()=>{
   const p=hero('archer',['sight','trail','night','marksman']);
   const q=spawn(1,'Цель'),ws={player:p};

@@ -7,6 +7,7 @@ canvas,main,nav{position:fixed;inset:0;width:100%;height:100dvh}
 canvas{touch-action:none}
 main{display:flex;overflow:auto;padding:16px;background:radial-gradient(#0b10175e,#070911ee)}
 #lobby section{margin:auto;background:linear-gradient(150deg,#202735fa,#0f131efc 68%);border:1px solid #c09757;outline:4px double #695338;outline-offset:4px;width:min(780px,100%);padding:24px 34px 12px;box-shadow:0 20px 70px #000c}
+#version{position:fixed;z-index:5;left:14px;bottom:10px;padding:4px 8px;border-left:2px solid #a88a58;background:#101722c9;color:#b8aa8e;font:11px/1.2 monospace;letter-spacing:.04em;pointer-events:none}
 header,h2,.row,form#join,nav,nav div{display:flex;align-items:center;gap:10px}
 header,h2{justify-content:space-between}
 header{font:bold 12px monospace;letter-spacing:1px;color:#dfb678}
@@ -112,6 +113,7 @@ nav div,small{background:#0b101cec;padding:11px 15px;border:1px solid #675941;ma
 nav div{margin-right:auto;min-width:0}
 small{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);white-space:nowrap}
 @media(max-width:650px){
+  #version{left:7px;bottom:6px;font-size:10px}
   #lobby section{padding:16px}
   .columns{grid-template-columns:1fr;gap:18px;padding-top:12px}
   h1{margin-bottom:12px}

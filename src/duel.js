@@ -7,6 +7,7 @@ import {claimPile} from './roomLoot.js';
 import {playerHitbox} from './units/hitbox.js';
 import {attackStats} from './progression/model.js';
 import {items} from './weapons/catalog.js';
+import {magicOrbAppearance} from './magicProjectiles.js';
 import {createProjectileRuntime} from './weapons/projectileRuntime.js';
 import {weaponHit} from './progression/specialties.js';
 import {hasTalent,talentEffect,drawFactor,bowDamageBonus,extraPierce,outgoingMultiplier,echoMultiplier,incomingMultiplier,afterHit} from './darkTalents.js';
@@ -47,8 +48,10 @@ export function fire(room,p,angle,now,random=Math.random){
   const direction=hasTalent(p,'sight')?angle:rolled;
   const left=clearRange(p,direction,bowRange(charge));
   p.nextShot=now+(runtime.sad?2000:0);
+  const shot=magicOrbAppearance(p,p.magicShots||0);
+  if(shot)p.magicShots=(p.magicShots||0)+1;
   room.arrows.push({owner:p.id,x:p.x,y:p.y,angle:direction,charge,damage:damage+bowDamageBonus(p),speed,left,
-    pierce:1+extraPierce(p),hit:[]});
+    pierce:1+extraPierce(p),hit:[],...shot});
   return true;
 }
 
@@ -147,7 +150,7 @@ export function stepArrows(room,players,dt,now){
     const dx=Math.cos(a.angle)*distance,dy=Math.sin(a.angle)*distance;
     const hits=players.filter(p=>p.id!==a.owner&&!a.hit.includes(p.id)&&!p.dodge&&p.hp>0)
       .map(p=>({p,t:contact(a,dx,dy,p)})).filter(hit=>hit.t<Infinity).sort((u,v)=>u.t-v.t);
-    const guard=!room.ffa&&interception(a,dx,dy,players,now);
+    const guard=!room.ffa&&!a.magic&&interception(a,dx,dy,players,now);
     if(!room.ffa&&!a.dark&&hasTalent(owner,'robin')&&owner.hp&&distance>0){
       const end=Math.min(hits[a.pierce-1]?.t??1,guard?.t??1);
       const piles=room.loot.piles;

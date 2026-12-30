@@ -20,6 +20,7 @@ import {advance,reconcile} from './networkMovement.js';
 import {drawBow,drawBowCharge} from './weapons/visuals/bow.js';
 import {drawWeapon as drawArcher} from './allies.js';
 import {drawArrow} from './weapons/visuals/arrow.js';
+import {drawMagicBolt,drawCastingOrb} from './magicProjectiles.js';
 import {syncArrows,arrowTip} from './arrowMotion.js';
 import {createImpacts} from './impacts.js';
 import {drawCharge,minimumDraw,bowRange} from './duel.js';
@@ -61,11 +62,12 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function updateStage(m,self){
   const previousStage=room.stage;
   room.stage=m.stage;
-  if(previousStage==='upgrade'&&m.stage!=='upgrade'){
-    wheel.reset();paths.close();
+  if(previousStage!==m.stage&&m.stage!=='upgrade'){
+    if(wheel.open)wheel.toggle();
+    if(paths.open)paths.close();
     for(const panel of [$('upgrades'),$('paths')])delete panel.dataset.timer;
   }
-  if(m.stage==='upgrade'&&previousStage!=='upgrade')openTalentWheel();
+  if(m.stage==='upgrade'&&previousStage!=='upgrade'&&!bag.open)openTalentWheel();
   const fighting=!!m.round&&!m.stage&&!m.result;
   $('drop-clock').hidden=!fighting;
   if(fighting){
@@ -102,10 +104,16 @@ function updateStage(m,self){
   if(m.stage==='upgrade'){
     count.textContent=`Прокачка · E · ${m.prep} с`;
     for(const panel of [$('upgrades'),$('paths')])panel.dataset.timer=`${m.prep} с${skip?' · W пропустить':''}`;
+  }else if(m.stage==='ready'){
+    count.textContent=`Раунд ${m.round}/${m.roundLimit} · ждём готовность`;
+  }else if(m.stage==='count'){
+    count.textContent=`Раунд ${m.round}/${m.roundLimit}`;
   }
 }
 let hero,pendingSubclass;
 const paths=createPaths($('paths'),(branch,id)=>send({type:'learn',branch,id,round:room.round}),()=>wheel.resume());
+$('paths').addEventListener('cancel',e=>{if(room?.stage!=='upgrade')e.preventDefault()});
+$('upgrades').addEventListener('cancel',e=>{if(room?.stage!=='upgrade')e.preventDefault()});
 $('paths').addEventListener('close',()=>{
   if(player.shift?.wait)Object.assign(player.shift,{wait:false,start:performance.now()});
 });
@@ -159,11 +167,23 @@ const bowIcon=iconURL(ctx=>{
   ctx.translate(32,32);ctx.rotate(-Math.PI/4);ctx.scale(.77,.77);
   ctx.translate(-19,0);drawBow(ctx,items.bow,null);
 });
+const magicIcon=iconURL(ctx=>drawMagicBolt(ctx,{x:32,y:32,angle:0,charge:1,orbStyle:1},0));
 $('bag-icon').innerHTML=`<img alt="" src="${bowIcon}"><span>${items.bow.name}</span>`;
 $('bag-heal').querySelector('img').src=iconURL(ctx=>healingFlask(ctx,10,6));
 $('bones').querySelector('.bone-icon').src=boneIconUrl;
 $('bag-drop').querySelector('img').src=boneIconUrl;
 $('bag-icon').title=`Экипирован · Урон ${items.bow.damage.join('–')} · натяжение ${items.bow.duration} с · дальность ${bowRange(minimumDraw)}–${bowRange(1)}`;
+function updateWeaponUI(p){
+  const mage=!room?.ffa&&p?.arenaMode&&p.branch==='mage';
+  const name=mage?'Тёмный сгусток':items.bow.name;
+  const icon=mage?magicIcon:bowIcon;
+  $('shoot').textContent=mage?'Сгусток':'Лук';
+  $('weapon-help').textContent=mage?'удерживай ЛКМ / пробел — накопить сгусток':'удерживай ЛКМ / пробел — натянуть лук';
+  if($('bag-icon').querySelector('span')?.textContent!==name){
+    $('bag-icon').innerHTML=`<img alt="" src="${icon}"><span>${name}</span>`;
+    $('bag-icon').title=mage?'Магический сгусток · Тёмная магия':`Экипирован · Урон ${items.bow.damage.join('–')} · натяжение ${items.bow.duration} с · дальность ${bowRange(minimumDraw)}–${bowRange(1)}`;
+  }
+}
 const slots=bag.querySelectorAll('.slot');
 slots.forEach((button,i)=>{
   const angle=i*2*Math.PI/slots.length-Math.PI/2;
@@ -173,7 +193,7 @@ slots.forEach((button,i)=>{
 bag.onclick=e=>{if(e.target===bag)bag.close()};
 $('bag-icon').onclick=()=>bag.close();
 $('inventory-button').onclick=()=>{
-  if(!room?.round||room.result)return;
+  if(!room?.round||room.result||room.stage)return;
   resetInput();
   if(wheel.open)wheel.toggle();
   if(paths.open)paths.close();
@@ -318,6 +338,7 @@ function receive(m){
     }
     for(const q of m.marks??[])room.trail.push({...q,born:performance.now()-q.age});
     const {bones,hp,maxHp,healed,xp,level,squadWait}=self,talentList=self.talents??[];
+    updateWeaponUI(self);
     const waits=self.waits??{};
     const readyToLearn=xp>0&&learnable(self);
     const changed=hero?.subclass!==self.subclass||hero?.xp!==xp||hero?.infiniteTalents!==self.infiniteTalents;
@@ -427,7 +448,8 @@ function receive(m){
       if(p.arenaMode&&p.level>actor.level&&!reduced.matches){
         actor.shift={start:performance.now(),from:actor.level,wait:p.id===room.id&&paths.open};
       }
-      actor.branch=p.branch;actor.level=p.level;actor.talents=p.talents;actor.invisible=p.invisible;
+  actor.branch=p.branch;actor.level=p.level;actor.talents=p.talents;actor.invisible=p.invisible;
+  actor.arenaMode=p.arenaMode;actor.subclass=p.subclass;
       actor.squadWait=p.squadWait;
       actor.waits=p.waits||{};
       actor.warded=p.warded===true;
@@ -468,7 +490,7 @@ function receive(m){
   }
 }
 function openTalentWheel(){
-  if(!room?.round||room.result||(room.stage&&room.stage!=='upgrade')||!hero?.hp)return;
+  if(!room?.round||room.result||(!room.ffa&&room.stage!=='upgrade')||!hero?.hp||bag.open)return;
   resetInput();
   if(paths.open){paths.close();return}
   if(hero.arenaMode&&hero.subclass){paths.show();return}
@@ -844,7 +866,9 @@ function frame(now){
   for(const bow of room?.bows??[]){
     c.save();c.translate(bow.x,bow.y);c.rotate(bow.angle);
     c.shadowColor='#a0ddc5';c.shadowBlur=7;
-    drawBow(c,items.bow,bow.charge);c.restore();
+      if(bow.magic)drawCastingOrb(c,bow.charge,now);
+      else drawBow(c,items.bow,bow.charge);
+      c.restore();
   }
   for(const p of [...actors.values()].sort((a,b)=>a.y-b.y)){
     if(p!==player&&p.target.night&&p.hp){drawMist(c,p,now);continue}
@@ -874,9 +898,11 @@ function frame(now){
       if(pose)pose(c);
       c.rotate(angle);
       const charge=p===player?(drawLocalStart?drawCharge(p,drawLocalStart,now):0):p.drawCharge;
-      drawBow(c,{id:'bow'},charge>0?charge:null);
+      const mage=!room.ffa&&p.arenaMode&&p.branch==='mage';
+      if(mage)drawCastingOrb(c,charge,now);
+      else drawBow(c,{id:'bow'},charge>0?charge:null);
       c.restore();
-      if(charge&&!overview)drawBowCharge(c,p,charge,minimumDraw,46);
+      if(charge&&!overview&&!mage)drawBowCharge(c,p,charge,minimumDraw,46);
     }
     c.restore();
     if(!p.hp||overview)continue;
@@ -923,7 +949,11 @@ function frame(now){
   }
   for(const a of room?.arrows?.values()??[]){
     const tip=arrowTip(a,now);
-    drawArrow(c,{angle:a.angle,x:tip.x-22*a.nx,y:tip.y+8-22*a.ny});
+    const projectile={...a,angle:a.angle,
+      x:a.magic?tip.x:tip.x-22*a.nx,
+      y:a.magic?tip.y:tip.y+8-22*a.ny};
+    if(a.magic)drawMagicBolt(c,projectile,now);
+    else drawArrow(c,projectile);
   }
   room?.effects?.air(c,now);
   for(const p of actors.values())drawDamage(c,p,now,scale);
