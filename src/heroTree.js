@@ -96,8 +96,42 @@ export const heroTiers={
 };
 
 // Плоский список со служебными полями branch и tier (tier с нуля).
+const arenaSecond=[
+  {id:'blind',name:'Где я???',kind:'Активная · C',
+    text:'Следующее попадание стрелой сужает обзор врага до 400 на 5 с. Промах не тратит заряд. Перезарядка после попадания — 15 с.',
+    effect:{type:'blind',duration:5000,cooldown:15000}},
+  {id:'robin',name:'Робин Грут',kind:'Пассивная',
+    text:'Попади стрелой в упавшие кости фонтана — они сразу притянутся к тебе. Стрела продолжит полёт.',
+    effect:{type:'robin'}},
+  {id:'trail',name:'Я тут уже бывал',kind:'Пассивная',
+    text:'Оставляешь личную тропу до конца матча. Через 5 с след загорается и даёт +30% к скорости на нём.',
+    effect:{type:'trail'}}
+];
+const arenaThird=[
+  {id:'night',name:'Теперь мой черёд',kind:'Активная · V',
+    text:'На 10 с наступает ночь. Враги видят размытый силуэт. Скорость бега и натяжения +10%. Перезарядка 30 с.',
+    effect:{type:'night',duration:10000,cooldown:30000}},
+  {id:'marksman',name:'Я охотник',kind:'Пассивная',
+    text:'Натягиваешь лук в 1,2 раза быстрее. Каждое попадание с вероятностью 50% наносит двойной урон.',
+    effect:{type:'marksman'}},
+  {id:'prey',name:'Ты цель',kind:'Пассивная',
+    text:'Попадание ставит метку на 5 с. Второе попадание по метке ограничивает обзор врага до 300 на 5 с.',
+    effect:{type:'prey'}}
+];
+const arenaMage=[
+  {id:'fear',name:'Страх',kind:'Пассивная',
+    text:'После попадания враг 1 с бежит от тебя и видит лишь в радиусе 200.',effect:{type:'fear'}},
+  {id:'pulse',name:'Темный уворот',kind:'Уворот · Shift / F',
+    text:'При рывке фиолетовая волна снижает скорострельность врагов в радиусе 1500 на 40% на 2 с.',effect:{type:'pulse'}},
+  {id:'sentinels',name:'Мой щит',kind:'Активная · R',
+    text:'На 10 с призывает трёх чудовищ. Каждое кружит вокруг тебя и поглощает одну стрелу. Перезарядка 20 с.',
+    effect:{type:'sentinels',duration:10000,cooldown:20000}}
+];
+const variants={archer:{1:arenaSecond,2:arenaThird},mage:{0:arenaMage}};
 export const allTalents=heroSchools.flatMap(branch=>
-  heroTiers[branch].flatMap((list,tier)=>list.map(t=>({...t,branch,tier}))));
+  heroTiers[branch].flatMap((list,tier)=>list.map(t=>({...t,branch,tier}))))
+  .concat(heroSchools.flatMap(branch=>Object.entries(variants[branch]).flatMap(([tier,list])=>
+    list.map(t=>({...t,branch,tier:Number(tier),cost:1})))));
 const byId=new Map(allTalents.map(t=>[t.id,t]));
 
 export function talentById(id){return byId.get(id)??null}
@@ -105,5 +139,8 @@ export function findTalent(branch,id){
   const talent=byId.get(id);
   return talent&&talent.branch===branch?talent:null;
 }
-export function tierTalents(branch,tier){return heroTiers[branch]?.[tier]??[]}
+export function tierTalents(branch,tier,arenaMode=false){
+  if(arenaMode&&variants[branch]?.[tier])return variants[branch][tier];
+  return heroTiers[branch]?.[tier]??[];
+}
 export function talentTier(branch,id){return findTalent(branch,id)?.tier??-1}

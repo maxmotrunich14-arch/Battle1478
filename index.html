@@ -51,15 +51,21 @@
   <button id="heal" title="Один раз за раунд">+20 HP за 3 кости</button>
   <button id="inventory-button">Инвентарь · Q</button>
   <button id="summon" hidden>Мой отряд рядом · R</button>
+  <button id="blind" hidden>Где я??? · C</button>
   <button id="finish-training" hidden>Завершить раунд</button>
   <small>WASD / стрелки · удерживай ЛКМ / пробел — натянуть лук · Shift / F — <span id="evade-name">кувырок</span></small>
   <button id="roll">Кувырок</button>
   <button id="shoot">Лук</button>
   <output id="result" hidden></output>
-  <section id="prep" hidden>
-    <strong id="countdown"></strong>
-    <button id="ready">Начать тренировку</button>
-  </section>
+    <section id="prep" hidden>
+      <strong id="countdown"></strong>
+      <section id="choices" hidden aria-label="Лавка перед боем"></section>
+      <button id="ready">Начать тренировку</button>
+      <div id="training-cheats" hidden>
+        <button id="infinite-talents" aria-pressed="false">∞ Очки талантов: выкл</button>
+        <button id="infinite-bones" aria-pressed="false">∞ Кости: выкл</button>
+      </div>
+    </section>
 </nav>
 <output id="notice" hidden></output>
 <dialog id="upgrades" aria-label="Круг прокачки"></dialog>

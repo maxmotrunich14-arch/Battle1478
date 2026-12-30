@@ -14,11 +14,12 @@ test('Arena grants both players one point per completed round and ends after thr
   const room={round:0,members:new Set([{player:a},{player:b}])};
   for(let i=1;i<=3;i++){
     resetRound(room,i*20000);
-    assert.equal(room.start,i*20000+12000);
+    assert.equal(room.start,Infinity);
+    assert.equal(room.ready.size,0);
     assert.equal(a.xp,[0,1,3][i-1]);
     assert.equal(a.speed,186);
     assert.equal(a.haste,0);
-    damage(room,b,20,a,room.start+500);
+    damage(room,b,20,a,i*20000+14000);
     assert.equal(room.result.final,i===3);
     rewardRound(room);
     const expected=[1,3,5][i-1];
@@ -172,7 +173,7 @@ test('Room upgrades accept the public host forwarded by Railway and reject forei
 
 test('Rooms synchronize movement, enforce capacity and remove empty rooms',{timeout:5000},async t=>{
   const server=createServer();
-  attachRooms(server,600);
+  attachRooms(server,600,{shopMs:300,countMs:200});
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   const clients=[];
@@ -210,6 +211,9 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   assert.equal(solo.copy.hp,20);
   assert.equal(solo.mobs,undefined);
   send(host,'ready',{round:solo.round});
+  await wait(host,'state',m=>m.stage==='shop');
+  send(host,'skip-shop',{round:solo.round});
+  await wait(host,'state',m=>m.stage==='count');
   const moving=await wait(host,'state',m=>m.copy&&m.copy.x!==solo.copy.x);
   assert.deepEqual([moving.skeleton.x,moving.skeleton.y],[solo.skeleton.x,solo.skeleton.y]);
   for(const command of [{type:'learn',id:'veil'},{type:'subclass',subclass:'darkArts'}]){
@@ -256,6 +260,13 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   send(host,'improve',{round:initial.round,key:'haste'});
   send(host,'improve',{round:initial.round,key:'speed'});
   send(host,'move',{round:initial.round,inputs:[{seq:1,x:1,y:0,ms:50}]});
+  for(const ws of [host,guest,b])send(ws,'ready',{round:initial.round});
+  assert.equal((await wait(guest,'state',m=>m.readyCount===3)).stage,'ready');
+  send(c,'ready',{round:initial.round});
+  await wait(guest,'state',m=>m.stage==='shop');
+  send(guest,'buy',{round:initial.round,id:'quiver'});
+  send(guest,'buy',{round:initial.round,id:'boots'});
+  assert.equal((await wait(guest,'state',m=>m.stage==='count')).players[1].purchase,'quiver');
   const combat=await wait(guest,'state',m=>!m.prep);
   assert.equal(combat.players[0].ack,0);
   assert.equal(combat.players[0].haste,0);

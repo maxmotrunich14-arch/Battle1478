@@ -53,6 +53,17 @@ test('Dropped bones transfer once and healing costs three bones once per round',
   assert.deepEqual([q.hp,q.bones],[20,3]);
   q.hp=8;heal(q);assert.equal(q.hp,8);
 });
+test('Training infinite bones can heal and throw without spending the stock',()=>{
+  const room={},p=spawn(0,'Тренировка');
+  initLoot(room);p.bones=0;p.infiniteBones=true;p.hp=10;p.maxHp=40;
+  assert.equal(heal(p),undefined);
+  assert.equal(p.hp,30);
+  assert.equal(p.bones,0);
+  p.hp=20;p.healed=false;
+  assert.equal(dropBone(room,p,0,0),undefined);
+  assert.equal(p.bones,0);
+  assert.equal(room.loot.piles.length,1);
+});
 
 test('Training copy dies, drops a bone and revives without ending the round',()=>{
   const room={arrows:[]},p=spawn(0,'A');

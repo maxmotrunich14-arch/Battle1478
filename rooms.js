@@ -12,6 +12,8 @@ import {updateSkills} from './src/progression/skills.js';
 import {finishRound,rewardRound,rounds,preparation} from './src/ffa.js';
 import {learn,hasTalent,effectOf,schools,summon,revealNearby,stepBows,shadowStrike,volley,orb,ward,nova} from './src/darkTalents.js';
 import {stepTrainingBot} from './src/trainingBot.js';
+import {activate,pulse,flee,magicState,vision} from './src/arenaMagic.js';
+import {prepare,phase,checkReady,buy,track,visiblePlayer,skipShop} from './src/arenaRounds.js';
 import {heroSchools,heroSubclasses} from './src/heroTree.js';
 
 function combatants(room){
@@ -26,6 +28,7 @@ export function resetRound(room,now){
   room.round++;
   initLoot(room);
   room.start=now+(room.preparation??preparation);
+  if(!room.ffa)prepare(room);
   room.nextDrop=room.start+900;
   room.copy=null;
   room.arrows=[];
@@ -76,7 +79,7 @@ function updateArchers(ws,targets,step){
   }
 }
 function serialisePlayer(p){
-  return {...p,progress:undefined,
+  return {...p,progress:undefined,preyMarks:undefined,orbit:undefined,wave:undefined,fleeAngle:undefined,
     skills:[...p.skills],burning:[...p.burning].map(([target,flame])=>[target.id,flame])};
 }
 const clean=(text,n)=>typeof text==='string'?text.replace(/[\p{C}]/gu,'').trim().slice(0,n):'';
@@ -108,7 +111,7 @@ export function roomOriginAllowed(req){
   return hosts.has(normalise(url.host.toLowerCase()));
 }
 
-export function attachRooms(server,prepMs=preparation){
+export function attachRooms(server,prepMs=preparation,{shopMs=10000,countMs=3000}={}){
   const rooms=new Map();
   const sockets=new WebSocketServer({noServer:true,maxPayload:1024});
   server.on('upgrade',(req,socket,head)=>{
@@ -125,6 +128,10 @@ export function attachRooms(server,prepMs=preparation){
     const room=ws.room;
     if(!room)return;
     room.members.delete(ws);
+    room.ready?.delete(ws);
+    ws.trail=undefined;
+    ws.sentMarks=0;
+    if(room.members.size>1)checkReady(room,Date.now());
     room.arrows=room.arrows.filter(a=>a.owner!==ws.player.id);
     if(room.ffa)finishRound(room,Date.now());
     else if(room.round&&room.members.size===1&&!room.result?.final){
@@ -159,11 +166,35 @@ export function attachRooms(server,prepMs=preparation){
           return;
         }
         if(!ws.room.round||ws.room.result||!ws.player.hp||m.round!==ws.room.round)return;
+        if(m.type==='training-toggle'&&ws.room.solo&&['talents','bones'].includes(m.resource)){
+          const key=m.resource==='talents'?'infiniteTalents':'infiniteBones';
+          ws.player[key]=!ws.player[key];
+          return;
+        }
+        const stage=phase(ws.room,now);
+        if(stage){
+          if(stage==='ready'&&m.type==='ready'){
+            ws.room.ready.add(ws);
+            if(checkReady(ws.room,now))lobby();
+          }else if(m.type==='skip-shop')skipShop(ws.room,now);
+          else if(m.type==='buy'){
+            if(buy(ws.room,ws.player,m.id,now))skipShop(ws.room,now);
+          }
+          else if(m.type==='learn'||m.type==='subclass')send(ws,{type:'talents',error:'Таланты доступны в бою.'});
+          return;
+        }
+        if(m.type==='blind'&&!ws.room.ffa&&hasTalent(ws.player,'blind')){
+          if(!(ws.player.blindReady>now))ws.player.blindArmed=true;
+          return;
+        }
         if(m.type==='subclass'){
           if(!heroSchools.includes(m.branch)||heroSubclasses[m.branch]!==m.subclass||
              !learn(ws.player,m.branch,null)){
             send(ws,{type:'talents',error:'Подкласс недоступен.'});
-          }else ws.player.subclass=m.subclass;
+          }else{
+            ws.player.subclass=m.subclass;
+            if(!ws.room.ffa)ws.player.level=Math.max(1,ws.player.level);
+          }
           return;
         }
         if(m.type==='learn'){
@@ -171,11 +202,9 @@ export function attachRooms(server,prepMs=preparation){
             send(ws,{type:'talents',error:'Талант недоступен.'});
           return;
         }
-        if(now<ws.room.start){
-          if(ws.room.solo&&m.type==='ready'){
-            ws.room.start=now;
-            ws.room.nextDrop=now+900;
-          }
+        if(now<ws.room.start)return;
+        if(m.type==='night'||m.type==='sentinels'){
+          activate(ws.player,m.type,now);
           return;
         }
         if(m.type==='finish-training'&&ws.room.solo&&!ws.room.skeleton?.hp){
@@ -243,9 +272,15 @@ export function attachRooms(server,prepMs=preparation){
             if(!cmd||cmd.seq!==ws.player.ack+1||!Number.isFinite(cmd.x)||
               !Number.isFinite(cmd.y)||!Number.isFinite(cmd.ms)||cmd.ms<=0)return;
             const ms=Math.min(100,cmd.ms,ws.credit);
+            if(ws.player.fearUntil>now){
+              ws.player.ack=cmd.seq;
+              ws.credit-=ms;
+              continue;
+            }
             const roll=!hasTalent(ws.player,'veil')&&cmd.roll===true&&now>=ws.rollReady&&!ws.player.dodge&&
               Math.hypot(cmd.x,cmd.y)>=.05&&ms>0;
             if(roll){
+              pulse(ws.player,combatants(ws.room),now);
               ws.pendingDraw=null;
               ws.player.drawStarted=null;
               ws.player.dodgeCooldown=0;
@@ -286,6 +321,7 @@ export function attachRooms(server,prepMs=preparation){
       let id=0;
       while([...room.members].some(w=>w.player.id===id))id++;
       ws.player=spawn(id,name);
+      if(!room.ffa)ws.player.arenaMode=true;
       if(room.solo)ws.player.xp=3;
       ws.player.showHealth=()=>{};
       ws.player.summonTime=0;
@@ -297,6 +333,7 @@ export function attachRooms(server,prepMs=preparation){
       room.members.add(ws);
       if(!room.round&&(room.solo||room.members.size===(room.ffa?room.capacity:2))){
         room.preparation=prepMs;
+        room.shopMs=shopMs;room.countMs=countMs;
         resetRound(room,now);
         if(room.ffa)room.closed=true;
       }
@@ -308,14 +345,18 @@ export function attachRooms(server,prepMs=preparation){
     const now=Date.now();
     for(const room of rooms.values()){
       if(room.result&&!room.result.final&&now>=room.result.until)resetRound(room,now);
-      const prep=room.round?Math.max(0,Math.ceil((room.start-now)/1000)):0;
+      const stage=phase(room,now);
+      const prep=stage==='ready'?1:stage==='shop'?Math.ceil((room.countAt-now)/1000):
+        room.round&&Number.isFinite(room.start)?Math.max(0,Math.ceil((room.start-now)/1000)):0;
       const fighting=room.round&&!prep&&!room.result;
       if(fighting&&!room.closed){room.closed=true;lobby()}
       for(const ws of room.members){
+        if(fighting&&!room.ffa&&ws.player.hp)track(ws,now);
         ws.player.dodgeCooldown=Math.max(0,(ws.rollReady-now)/1000);
         if(ws.player.dodge&&now>=ws.dodgeUntil)ws.player.dodge=null;
         if(!room.result&&ws.pendingDraw!=null&&beginDraw(ws.player,ws.pendingDraw,now))ws.pendingDraw=null;
         if(now-ws.lastMove>110)ws.player.vx=ws.player.vy=0;
+        if(fighting&&!room.ffa)flee(ws.player,now,step);
       }
       const players=Array.from(room.members,ws=>ws.player);
       if(fighting){
@@ -323,7 +364,8 @@ export function attachRooms(server,prepMs=preparation){
         collect(room,players,now);
         if(room.copy){
           reviveCopy(room.copy,now);
-          stepTrainingBot(room.copy,step);
+          if(!flee(room.copy,now,step))stepTrainingBot(room.copy,step);
+          flee(room.skeleton,now,step);
         }
       }
       const targetsInRoom=combatants(room);
@@ -350,23 +392,35 @@ export function attachRooms(server,prepMs=preparation){
       const result=room.result?{...room.result,seconds:room.result.final?0:Math.ceil((room.result.until-now)/1000)}:null;
       const waitsFor=p=>{
         const left=until=>until>now?Math.ceil((until-now)/1000):0;
-        return {squad:left(p.squadReady),ward:left(p.wardReady),volley:left(p.volleyReady),
+        return {night:left(p.nightReady),sentinels:left(p.sentinelsReady),squad:left(p.squadReady),ward:left(p.wardReady),volley:left(p.volleyReady),
           orb:left(p.orbReady),nova:left(p.novaReady),shadow:left(p.shadowReady)};
       };
       const statePlayers=players.map(p=>{
         const waits=waitsFor(p);
-        return {...serialisePlayer(p),invisible:p.hiddenUntil>now,squadWait:waits.squad,waits,
+        return {...serialisePlayer(p),...(!room.ffa&&magicState(p,now)),invisible:p.hiddenUntil>now,squadWait:waits.squad,waits,
           hexed:p.hexUntil>now,warded:p.wardUntil>now};
       });
-      const copy=room.copy&&serialisePlayer(room.copy);
+      const copy=room.copy&&{...serialisePlayer(room.copy),...magicState(room.copy,now)};
+      const skeleton=skeletonState(room.skeleton);
+      if(skeleton)Object.assign(skeleton,magicState(room.skeleton,now));
+      const night=Math.max(0,...statePlayers.map(p=>p.night||0));
       const piles=room.loot.piles.map(({x,y,amount,born,remains})=>({x,y,amount,remains,age:born==null?undefined:now-born}));
       for(const arrow of room.arrows)arrow.id??=++room.arrowId;
       const clouds=room.clouds.map(({x,y,start})=>({x,y,age:now-start}));
       const novas=(room.novas??[]).map(({x,y,start})=>({x,y,age:now-start}));
-      for(const ws of room.members)send(ws,{type:'state',players:statePlayers.map(p=>
-        p.invisible&&p.id!==ws.player.id?{id:p.id,name:p.name,hp:p.hp,concealed:true}:p),
+      for(const ws of room.members){
+        const marks=ws.trail?.slice(ws.sentMarks||0).map(({x,y,angle,born})=>({x,y,angle,age:now-born}));
+        if(ws.bufferedAmount>=65536)continue;
+        ws.sentMarks=ws.trail?.length||0;
+        send(ws,{type:'state',stage,serverTime:now,marks:marks?.length?marks:undefined,
+        ready:room.ready?.has(ws),readyCount:room.ready?.size,
+        night,vision:vision(ws.player,now),
+        blind:Math.max(0,Math.max(ws.player.blindUntil||0,ws.player.darkUntil||0,ws.player.fearUntil||0)-now),
+        blindWait:Math.max(0,Math.ceil(((ws.player.blindReady||0)-now)/1000)),
+        players:statePlayers.map(p=>visiblePlayer(ws.player,p,now)),
         round:room.round,bows:room.result?[]:room.bows,clouds,novas,
-        arrows:room.arrows,result,copy:copy??null,skeleton:skeletonState(room.skeleton),piles,prep,impacts:room.impacts,pickups:room.pickups});
+        arrows:room.arrows,result,copy:copy??null,skeleton,piles,prep,impacts:room.impacts,pickups:room.pickups});
+      }
       room.pickups=undefined;
       room.impacts=undefined;
     }

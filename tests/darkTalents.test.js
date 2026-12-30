@@ -20,6 +20,13 @@ test('Each level-one talent costs one point and all three can be learned',()=>{
   assert.deepEqual([p.level,p.xp,p.talents],[1,0,['veil','squad','sight']]);
   assert.equal(learn(p,'archer',null),true);
 });
+test('Training infinite talent points do not consume earned points',()=>{
+  const p=spawn(0,'Тренировка');
+  p.arenaMode=true;p.infiniteTalents=true;p.xp=0;
+  for(const id of ['veil','squad','sight'])assert.equal(learn(p,'archer',id),true);
+  assert.equal(p.xp,0);
+  assert.deepEqual(p.talents,['veil','squad','sight']);
+});
 test('Lead matches target and arrow positions at different speeds',()=>{
   for(const v of [110,186,382])for(const speed of [bowSpeed(.5),bowSpeed(1),1200]){
     const p=intercept({x:0,y:0},{x:400,y:0,vy:v},speed);

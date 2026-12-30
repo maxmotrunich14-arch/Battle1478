@@ -25,14 +25,15 @@ export function talentEffect(p,id){
   return hasTalent(p,id)?talentById(id)?.effect??null:null;
 }
 export function tierLearned(p,branch,tier){
-  return tierTalents(branch,tier).some(t=>hasTalent(p,t.id));
+  return tierTalents(branch,tier,p.arenaMode).some(t=>hasTalent(p,t.id));
 }
 export function canLearn(p,branch,id){
   const talent=findTalent(branch,id);
   if(!talent||!heroSchools.includes(branch))return false;
+  if(!tierTalents(branch,talent.tier,p.arenaMode).some(t=>t.id===id))return false;
   if(p.branch&&p.branch!==branch)return false;
   if(hasTalent(p,id))return false;
-  if((p.xp??0)<(talent.cost??1))return false;
+  if(!p.infiniteTalents&&(p.xp??0)<(talent.cost??1))return false;
   if(talent.tier>0&&!tierLearned(p,branch,talent.tier-1))return false;
   return true;
 }
@@ -51,7 +52,7 @@ export function learn(p,branch,id){
   p.branch=branch;
   p.talents??=[];
   p.talents.push(id);
-  p.xp-=(talent.cost??1);
+  if(!p.infiniteTalents)p.xp-=(talent.cost??1);
   p.level=Math.max(p.level||0,talent.tier+1);
   if(talent.effect?.type==='maxHp'){
     p.maxHp=(p.maxHp??20)+talent.effect.amount;

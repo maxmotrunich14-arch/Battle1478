@@ -34,19 +34,19 @@ export function rainBones(room,now){
 }
 
 export function heal(p){
-  if(p.hp>0&&p.hp<p.maxHp&&p.bones>=3&&!p.healed){
+  if(p.hp>0&&p.hp<p.maxHp&&(p.infiniteBones||p.bones>=3)&&!p.healed){
     p.healed=true;
-    p.bones-=3;
+    if(!p.infiniteBones)p.bones-=3;
     p.hp=Math.min(p.maxHp,p.hp+20);
   }
 }
 
 export function dropBone(room,p,angle,now){
-  if(!p.hp||!p.bones||!Number.isFinite(angle)||now<p.dropReady||room.loot.piles.length>=100)return;
+  if(!p.hp||(!p.bones&&!p.infiniteBones)||!Number.isFinite(angle)||now<p.dropReady||room.loot.piles.length>=100)return;
   const distance=Math.min(105,clearRange(p,angle,135)-30);
   const point={x:p.x+distance*Math.cos(angle),y:p.y+distance*Math.sin(angle),radius:30};
   arena.confine(point);
-  p.bones--;
+  if(!p.infiniteBones)p.bones--;
   p.dropReady=now+200;
   room.loot.addDrop(point.x,point.y).ready=now+800;
 }
@@ -62,7 +62,7 @@ export function collect(room,players,now){
       if(p.hp&&d<best){best=d;owner=p}
     }
     if(owner){
-      owner.bones+=pile.amount;
+      if(!owner.infiniteBones)owner.bones+=pile.amount;
       (room.pickups??=[]).push({id:owner.id,x:pile.x,y:pile.y,amount:pile.amount,remains:pile.remains});
       piles.splice(i,1);
     }

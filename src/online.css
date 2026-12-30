@@ -44,6 +44,24 @@ button:disabled{opacity:.55;cursor:default}
 #choices em{display:block;margin-top:4px;font:12px system-ui;color:#c1ccda}
 #choices .picked{background:#194639;color:#a7ffcc;border-color:#88efbd;opacity:1}
 #ready{margin-top:8px;padding-inline:18px;background:#85263c}
+#hud[data-stage] > :not(#prep),#choices[hidden]{display:none!important}
+#hud:is([data-stage=ready],[data-stage=count]) #prep{background:none;box-shadow:none;outline:none;border:none;bottom:25dvh}
+#hud[data-stage=ready] #ready{padding:13px 32px;border:1px solid #e4ba74;font:bold 19px Georgia;opacity:1}
+#hud[data-stage=ready] #ready:disabled{background:#183831;color:#a3e8c2}
+#hud[data-stage=count] #countdown{font:bold clamp(44px,8vh,78px) Georgia;text-shadow:0 3px 7px #000,0 0 22px #e6af5477}
+#hud[data-stage=shop] #prep{bottom:6dvh;border-radius:6px;max-height:45dvh;overflow:auto}
+#hud[data-stage=shop] #choices button{padding:13px 6px;line-height:1.3}
+#training-cheats{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:8px}
+#training-cheats button{padding:6px 10px;font-size:12px}
+#training-cheats button[aria-pressed=true]{border-color:#9ce0ad;color:#b7f3c7;background:#15372d}
+#choices svg{display:block;margin:0 auto 8px;width:32px;fill:none;stroke:#efcc88;stroke-width:2;stroke-linejoin:round}
+#choices .picked svg{stroke:#a7ffcc}
+#hud[data-stage=shop] #choices em{white-space:normal}
+@media(max-width:500px){
+  #choices svg{float:left;margin:4px}
+  #hud[data-stage=shop] #choices{grid-template-columns:1fr}
+  #hud[data-stage=shop] #choices button{padding:5px}
+}
 #hud:has(#prep:not([hidden])) :is(small,#shoot,#roll,#bones,#heal,#inventory-button){display:none}
 #mode{display:block;width:100%;margin:6px 0 15px;padding:11px 8px;background:#0a101b;color:#fff;border:1px solid #625644;font:15px system-ui;cursor:pointer}
 #hud #result{font-size:clamp(16px,2vw,23px);line-height:1.6;overflow-wrap:anywhere;max-height:65dvh;overflow:auto;pointer-events:auto}

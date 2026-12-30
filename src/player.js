@@ -156,7 +156,19 @@ export function drawPlayer(c,p=player,pose,bright=false){
   c.rotate(step*.045);
   c.translate(step*.28,0);
   c.imageSmoothingEnabled=false;
-  drawHero(c,step,false,p);
+  if(p.shift&&!p.shift.wait){
+    const t=Math.max(0,Math.min(1,(performance.now()-p.shift.start)/650));
+    c.save();
+    const alpha=c.globalAlpha;
+    c.globalAlpha=alpha*(1-t);
+    drawHero(c,step,false,{...p,level:p.shift.from});
+    c.globalAlpha=alpha*t;
+    drawHero(c,step,false,p);
+    c.globalCompositeOperation='lighter';
+    c.globalAlpha=alpha*.6*Math.sin(t*Math.PI);
+    drawHero(c,step,false,p);
+    c.restore();
+  }else drawHero(c,step,false,p);
   const flash=Math.min(1,p.hurtFlash/HURT_FADE);
   if(flash>0){
     c.save();

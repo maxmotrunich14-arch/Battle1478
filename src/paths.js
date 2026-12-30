@@ -1,5 +1,6 @@
 import {schoolNames,tierTalents,canLearn,tierLearned} from './darkTalents.js';
 import {portraits} from './art/levels.js';
+import {subArt} from './upgradeArt.js';
 import './paths.css';
 
 const marks=[
@@ -15,11 +16,11 @@ export function createPaths(panel,choose,onBack=()=>{}){
     const hint='Для следующего уровня изучи один талант предыдущего.';
     panel.dataset.school=view;
     panel.innerHTML=`
-      <header><h2>Путь героя</h2><span>Уровень ${level}　◆　Очки талантов: ${xp}</span><button data-close aria-label="Закрыть">×</button></header>
-      <div class="chosen-path"><img src="${portraits[view][1]}" alt="">${schoolNames[view]} · до конца матча</div>
+      <header><h2>Путь героя</h2><span>Уровень ${level}　◆　Очки талантов: ${state.infiniteTalents?'∞':xp}</span><button data-close aria-label="Закрыть">×</button></header>
+      <div class="chosen-path"><img src="${portraits[view][state.arenaMode?Math.max(0,level-1):1]}" alt="">${schoolNames[view]} · до конца матча</div>
       ${portraits[view].map((url,i)=>`<section class="tier">
-        <div class="form"><img src="${url}" alt="${schoolNames[view]}, уровень ${i+1}"><strong>Ур. ${i+1}</strong></div>
-        ${tierTalents(view,i).map((t,j)=>{
+        <div class="form">${state.arenaMode&&i>=level?'◇':`<img src="${url}" alt="${schoolNames[view]}, уровень ${i+1}">`}<strong>Ур. ${i+1}</strong></div>
+        ${tierTalents(view,i,state.arenaMode).map((t,j)=>{
           const known=learned.includes(t.id),locked=!canLearn(state,view,t.id);
           return `<button class="ability" data-learn="${t.id}" ${locked?'disabled':''} aria-pressed="${known}">
             <svg viewBox="0 0 32 32" aria-hidden="true">${marks[j]}</svg>
@@ -29,15 +30,23 @@ export function createPaths(panel,choose,onBack=()=>{}){
         }).join('')}
        </section>`).join('')}
       <footer><span>${hint}</span>
-      <button data-back>← Подклассы</button>
+      ${state.arenaMode?'':'<button data-back>← Подклассы</button>'}
       <button data-close>Закрыть · E</button></footer>`;
   }
   function animateSeal(branch){
+    if(state.arenaMode){
+      const badge=panel.querySelector('.chosen-path');
+      badge.insertAdjacentHTML('afterbegin',`<svg width="36" viewBox="0 0 120 120" aria-hidden="true">${subArt[state.subclass]}</svg>`);
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        badge.animate([{background:'#daba692b'},{background:'transparent'}],450);
+      return;
+    }
     clearTimeout(sealTimer);
     panel.querySelector('.class-seal')?.remove();
     const seal=document.createElement('div');
     seal.className='class-seal';
-    seal.innerHTML=`<span class="seal-rays"></span><span class="seal-mark"><img src="${portraits[branch][2]}" alt=""></span>
+    const icon=state.arenaMode?`<svg width="100" viewBox="0 0 120 120">${subArt[state.subclass]}</svg>`:`<img src="${portraits[branch][2]}" alt="">`;
+    seal.innerHTML=`<span class="seal-rays"></span><span class="seal-mark">${icon}</span>
       <strong>${schoolNames[branch]}</strong><small>ПОДКЛАСС ЗАКРЕПЛЁН ДО КОНЦА МАТЧА</small>`;
     panel.inert=true;
     panel.append(seal);
@@ -54,9 +63,15 @@ export function createPaths(panel,choose,onBack=()=>{}){
     get open(){return panel.open},
     reset(){panel.close();state=null;last='';panel.inert=false;clearTimeout(sealTimer)},
     sync(p){
-      const key=[p.branch,p.level,p.xp,(p.talents??[]).join(',')].join('/');
+      const key=[p.branch,p.level,p.xp,p.infiniteTalents,(p.talents??[]).join(',')].join('/');
+      const up=p.arenaMode&&state&&p.level>state.level;
       state=p;
       if(key!==last&&panel.open)render();
+      if(up&&panel.open&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        panel.querySelector('.chosen-path img')?.animate([
+          {filter:'brightness(1.35)'},{filter:'none'}
+        ],320);
+      }
       last=key;
     },
     close(){panel.close()},
