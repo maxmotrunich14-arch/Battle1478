@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {resetRound} from '../rooms.js';
 import {phase,checkReady,track,visiblePlayer,skipUpgrade,scoreMatch} from '../src/arenaRounds.js';
 import {learn} from '../src/darkTalents.js';
-import {spawn,stepArrows} from '../src/duel.js';
+import {spawn,stepArrows,damage} from '../src/duel.js';
 
 function game(){
   const a={player:spawn(0,'А')},b={player:spawn(1,'Б')};
@@ -37,6 +37,36 @@ test('Solo can skip upgrades once and keeps the full countdown',()=>{
   assert.equal(phase(room,3349),'count');
   assert.equal(phase(room,3350),undefined);
   assert.equal(room.nextDrop,7850);
+});
+
+test('A duel survives two ties, resets combat state and retains the score and subclass',()=>{
+  const {room,a,b,p,q}=game();
+  assert.ok(learn(p,'archer',null));
+  p.subclass='forest';
+  const winners=[q,p,q,p,p,q,q,q];
+  for(const [i,winner] of winners.entries()){
+    const now=i*20000;
+    if(i)resetRound(room,now);
+    assert.equal(room.round,i+1);
+    assert.equal(room.ready.size,0);
+    assert.equal(p.subclass,'forest');
+    assert.equal(p.hp,p.maxHp);
+    assert.equal(q.hp,q.maxHp);
+    assert.equal(p.drawStarted,null);
+    assert.equal(room.arrows.length,0);
+    room.ready.add(a);room.ready.add(b);
+    checkReady(room,now);
+    assert.equal(phase(room,now+9999),'upgrade');
+    for(const offset of [10000,11000,12000])assert.equal(phase(room,now+offset),'count');
+    assert.equal(phase(room,now+13000),undefined);
+    p.drawStarted=now+13000;
+    damage(room,winner===p?q:p,20,winner,now+14000);
+    assert.equal(room.result.final,i===7);
+    assert.equal(!!room.result.extended,i===3||i===5);
+    assert.equal(room.result.scores.reduce((n,s)=>n+s.wins,0),i+1);
+  }
+  assert.deepEqual([p.wins,q.wins],[3,5]);
+  assert.equal(room.result.champion.id,q.id);
 });
 
 test('Repeated ties add pairs; match winner can differ from the last round winner',()=>{

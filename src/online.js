@@ -50,7 +50,7 @@ for(const [resource,id,label] of [
   $(id).onclick=()=>send({type:'training-toggle',resource,round:room.round});
   $(id).dataset.label=label;
 }
-$('drop-clock').onclick=openTalentWheel;
+$('reopen').onclick=openTalentWheel;
 $('talent-bar').onclick=e=>{
   const control=e.target.closest('[data-control]')?.dataset.control;
   if(!playable())return;
@@ -59,6 +59,13 @@ $('talent-bar').onclick=e=>{
 };
 $('blind').onclick=()=>{if(playable())send({type:'blind',round:room.round})};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function duelScore(m){
+  if(room.solo||room.ffa||m.players.length!==2||!m.round)return;
+  const mine=m.players.find(p=>p.id===room.id);
+  const other=m.players.find(p=>p.id!==room.id);
+  const wins=p=>m.wins[p.id];
+  return {name:other.name,text:`${wins(mine)} : ${wins(other)}`};
+}
 function updateStage(m,self){
   const previousStage=room.stage;
   room.stage=m.stage;
@@ -71,7 +78,7 @@ function updateStage(m,self){
   const fighting=!!m.round&&!m.stage&&!m.result;
   $('drop-clock').hidden=!fighting;
   if(fighting){
-    const label=`Фонтан: ${m.dropSeconds?m.dropSeconds+' с':'нет места'} · ◆ ${self.infiniteTalents?'∞':self.xp} · E`;
+    const label=`Фонтан: ${m.dropSeconds?m.dropSeconds+' с':'нет места'} · ◆ ${self.infiniteTalents?'∞':self.xp}`;
     if($('drop-clock').textContent!==label)$('drop-clock').textContent=label;
   }
   updateBar($('talent-bar'),self,m,fighting);
@@ -85,35 +92,40 @@ function updateStage(m,self){
     const label=self.blindArmed?'Где я??? · Заряжено':m.blindWait?`Где я??? · ${m.blindWait} с`:'Где я??? · C';
     if($('blind').textContent!==label)$('blind').textContent=label;
   }
-  const key=[m.stage,m.prep,m.readyCount,m.ready,m.players.length].join('/');
+  const key=[m.round,m.stage,m.prep,m.readyCount,m.ready,m.players.length].join('/');
   if(room.stageKey===key)return;
   room.stageKey=key;
   if(!m.stage){delete $('hud').dataset.stage;return}
   $('hud').dataset.stage=m.stage;
+  $('reopen').hidden=m.stage!=='upgrade';
+  const heading=$('round-heading'),score=$('duel-score'),duel=duelScore(m);
+  heading.hidden=m.stage==='upgrade';
+  heading.textContent=`Раунд ${m.round} из ${m.roundLimit}${m.round>4?' · Дополнительный':''}`;
+  score.hidden=!duel||m.stage!=='ready';
+  if(!score.hidden){
+    score.firstElementChild.textContent='Вы';
+    score.querySelector('b').textContent=duel.text;
+    score.lastElementChild.textContent=duel.name;
+  }
   const skip=room.solo&&m.stage==='upgrade';
   $('ready').hidden=m.stage!=='ready'&&!skip;
   $('ready').disabled=!skip&&!!m.ready;
   $('ready').textContent=skip?'Пропустить · W':m.ready?`Готовы ${m.readyCount}/${m.players.length}`:'Готов · W';
   const count=$('countdown');
-  count.textContent='';
   if(m.stage==='count'){
     count.textContent=m.prep;
     count.getAnimations().forEach(a=>a.cancel());
     if(!reduced.matches)count.animate([{transform:'scale(1.09)',opacity:.8},{transform:'scale(1)',opacity:1}],{duration:180,easing:'ease-out'});
   }
   if(m.stage==='upgrade'){
-    count.textContent=`Прокачка · E · ${m.prep} с`;
+    count.textContent=`До отсчёта: ${m.prep} с`;
     for(const panel of [$('upgrades'),$('paths')])panel.dataset.timer=`${m.prep} с${skip?' · W пропустить':''}`;
   }else if(m.stage==='ready'){
-    count.textContent=`Раунд ${m.round}/${m.roundLimit} · ждём готовность`;
-  }else if(m.stage==='count'){
-    count.textContent=`Раунд ${m.round}/${m.roundLimit}`;
+    count.textContent=m.ready?'Ждём остальных игроков':`После готовности — 10 с на ${self.subclass?'таланты':'выбор класса'}`;
   }
 }
 let hero,pendingSubclass;
 const paths=createPaths($('paths'),(branch,id)=>send({type:'learn',branch,id,round:room.round}),()=>wheel.resume());
-$('paths').addEventListener('cancel',e=>{if(room?.stage!=='upgrade')e.preventDefault()});
-$('upgrades').addEventListener('cancel',e=>{if(room?.stage!=='upgrade')e.preventDefault()});
 $('paths').addEventListener('close',()=>{
   if(player.shift?.wait)Object.assign(player.shift,{wait:false,start:performance.now()});
 });
@@ -175,6 +187,8 @@ $('bag-drop').querySelector('img').src=boneIconUrl;
 $('bag-icon').title=`Экипирован · Урон ${items.bow.damage.join('–')} · натяжение ${items.bow.duration} с · дальность ${bowRange(minimumDraw)}–${bowRange(1)}`;
 function updateWeaponUI(p){
   const mage=!room?.ffa&&p?.arenaMode&&p.branch==='mage';
+  if($('shoot').dataset.magic===String(mage))return;
+  $('shoot').dataset.magic=String(mage);
   const name=mage?'Тёмный сгусток':items.bow.name;
   const icon=mage?magicIcon:bowIcon;
   $('shoot').textContent=mage?'Сгусток':'Лук';
@@ -216,6 +230,8 @@ function closeTalents(){
   paths.reset();
 }
 function resetRound(){
+  $('reopen').hidden=$('round-heading').hidden=$('duel-score').hidden=true;
+  $('notice').hidden=true;
   delete $('hud').dataset.stage;
   $('talent-bar').hidden=$('drop-clock').hidden=$('blind').hidden=true;
   for(const panel of [$('upgrades'),$('paths')])delete panel.dataset.timer;
@@ -254,7 +270,7 @@ function enter(type,code){
   $('error').textContent='';
   const mode=$('mode').value;
   send({type,name,code,title:$('title').value.trim(),solo:mode==='solo',
-    ffa:mode==='ffa3'||mode==='ffa4',capacity:mode==='ffa3'?3:4});
+    ffa:mode==='ffa3'||mode==='ffa4',capacity:mode==='duel'?2:mode==='ffa3'?3:4});
 }
 $('mode').onchange=()=>{
   const solo=$('mode').value==='solo';
@@ -264,7 +280,12 @@ $('mode').onchange=()=>{
 $('mode').onchange();
 $('create').onsubmit=e=>{e.preventDefault();enter('create')};
 $('join').onsubmit=e=>{e.preventDefault();enter('join',$('code').value.trim().toUpperCase())};
-$('leave').onclick=()=>send({type:'leave'});
+function leaveMatch(){
+  if(room?.capacity===2&&room.round&&!room.result?.final&&
+    !confirm('Выйти из дуэли? Матч завершится для обоих игроков.'))return;
+  send({type:'leave'});
+}
+$('leave').onclick=leaveMatch;
 $('overview').onclick=()=>{
   if(!room||room.prep||room.blind)return;
   const button=$('overview');
@@ -284,7 +305,7 @@ function showList({list,capacity}){
     const row=document.createElement('div');
     row.className='row';
     const title=document.createElement('strong'),count=document.createElement('span'),button=document.createElement('button');
-    title.textContent=(r.ffa?'FFA · ':'')+r.title;
+    title.textContent=(r.ffa?'FFA · ':r.capacity===2?'1 на 1 · ':'')+r.title;
     const limit=r.capacity??capacity;
     count.textContent=`${r.count}/${limit}`;
     button.disabled=r.count>=limit;
@@ -329,6 +350,7 @@ function receive(m){
       resetInput();
     }
     room.result=m.result;
+    $('hud').classList.toggle('intermission',!room.ffa&&(!m.round||!!m.result));
     room.piles=m.piles;room.bows=m.bows;room.clouds=m.clouds;room.novas=m.novas??[];
     const self=m.players.find(p=>p.id===room.id);
     $('training-cheats').hidden=!room.solo||m.stage!=='ready';
@@ -384,7 +406,7 @@ function receive(m){
     const bonus=m.pickups?.filter(p=>p.id===room.id&&p.bonus).length;
     if(bonus){
       room.bonusUntil=room.snapshot+950;
-      notify(`+${bonus} ◆ · Прокачка на E`);
+      notify(`+${bonus} ◆ · Прокачка между раундами`);
     }
     $('drop-clock').classList.toggle('gained',room.bonusUntil>room.snapshot);
     for(const pickup of m.pickups??[]){
@@ -397,8 +419,11 @@ function receive(m){
     $('bones').disabled=!hp||(!bones&&!self.infiniteBones)||!!m.result;
     refreshBag(hp,maxHp,self.infiniteBones?Infinity:bones,healed);
     $('result').hidden=!!m.round&&!m.result;
+    const duel=duelScore(m);
     if(!m.round){
-        $('result').textContent=`Ожидаем игроков ${m.players.length}/${room.ffa?room.capacity:2}\n${m.roundLimit} раунда`;
+      const waiting=room.capacity===2?`Ждём соперника\nКод комнаты: ${room.code}\nОтправь код другу`:
+        `Ожидаем игроков ${m.players.length}/${room.ffa?room.capacity:2}\n${m.roundLimit} раунда`;
+      if($('result').textContent!==waiting)$('result').textContent=waiting;
     }else if(room.ffa&&m.result){
       const title=m.result.final?'Матч завершён':`Раунд ${m.round} завершён`;
       const rows=m.result.scores.map(s=>`${s.name}${s.id===room.id?' (вы)':''}  ·  ${s.dealt}`).join('\n');
@@ -407,15 +432,17 @@ function receive(m){
       if($('result').textContent!==text)$('result').textContent=text;
     }else if(m.result){
       const title=m.result.loser===room.id?'Поражение':m.result.winner===room.id?'Победа!':'Раунд завершён';
-      const scores=m.result.scores?.map(s=>`${s.name} · ${s.wins}`).join('\n')||'';
+      const scores=duel?`Вы  ${duel.text}  ${duel.name}`:m.result.scores?.map(s=>`${s.name} · ${s.wins}`).join('\n')||'';
       const reward=m.round<=3?' · '+roundRewardText(m.round):'';
-      const end=m.result.champion?`Победитель матча: ${m.result.champion.name}`:'Матч завершён';
+      const end=duel&&m.result.champion?(m.result.champion.id===room.id?'Вы выиграли матч!':'Матч проигран'):
+        m.result.champion?`Победитель матча: ${m.result.champion.name}`:'Матч завершён';
       const text=m.result.final?`${end}\n${scores||m.result.text}`:
-        `${title}${reward}\n${scores||m.result.text}${m.result.extended?'\nНичья · ещё два раунда':''}\nСледующий раунд через ${m.result.seconds} с`;
+        `Раунд ${m.round} · ${title}\n${scores||m.result.text}${m.result.extended?'\nНичья · ещё два раунда':''}\nПодготовка через ${m.result.seconds} с${reward}`;
       if($('result').textContent!==text)$('result').textContent=text;
     }
     const size=room.ffa&&m.round?`FFA ${m.round}/${rounds} · в живых: ${m.players.filter(p=>p.hp).length}${hp?'':' · наблюдение'}`:m.round?`Раунд ${m.round}/${m.roundLimit}`:`${m.players.length}/${room.capacity}`;
-    if($('size').textContent!==size)$('size').textContent=size;
+    const status=duel?`${size} · Вы ${duel.text} ${duel.name}`:size;
+    if($('size').textContent!==status)$('size').textContent=status;
     const bodies=m.players.filter(p=>!p.concealed);
     if(m.copy)bodies.push(m.copy);
     if(m.skeleton)bodies.push(m.skeleton);
@@ -619,7 +646,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyT'&&!e.repeat&&!castButton.hidden)castButton.click();
   if(e.code==='KeyV'&&!e.repeat&&!ultimateButton.hidden)ultimateButton.click();
   if(e.code==='KeyM'&&!e.repeat)$('overview').click();
-  if(e.code==='Escape')send({type:'leave'});
+  if(e.code==='Escape'&&!e.repeat)leaveMatch();
   if(e.code==='Space'){
     e.preventDefault();
     if(!e.repeat&&playable()){spaceDraw=true;beginBowDraw()}

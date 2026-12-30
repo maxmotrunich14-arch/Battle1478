@@ -167,21 +167,21 @@ export function attachRooms(server,prepMs=preparation,{upgradeMs=10000,countMs=3
         }
         if(!ws.room.round||ws.room.result||!ws.player.hp||m.round!==ws.room.round)return;
         const stage=phase(ws.room,now);
-        if(m.type==='training-toggle'&&ws.room.solo&&stage==='ready'&&['talents','bones'].includes(m.resource)){
+        if(m.type==='training-toggle'&&ws.room.solo&&['talents','bones'].includes(m.resource)){
           const key=m.resource==='talents'?'infiniteTalents':'infiniteBones';
           ws.player[key]=!ws.player[key];
           return;
         }
-        if(!ws.room.ffa&&['learn','subclass'].includes(m.type)&&stage!=='upgrade'){
+        const upgrading=m.type==='learn'||m.type==='subclass';
+        if(!ws.room.ffa&&upgrading&&stage!=='upgrade'){
           send(ws,{type:'talents',error:'Таланты доступны только между раундами.'});
           return;
         }
-        if(stage&&!(stage==='upgrade'&&['learn','subclass'].includes(m.type))){
+        if(stage&&!upgrading){
           if(stage==='ready'&&m.type==='ready'){
             ws.room.ready.add(ws);
             if(checkReady(ws.room,now))lobby();
           }else if(m.type==='skip-upgrade'&&ws.room.solo)skipUpgrade(ws.room,now);
-          else if(m.type==='learn'||m.type==='subclass')send(ws,{type:'talents',error:'Сейчас прокачка недоступна.'});
           return;
         }
         if(m.type==='blind'&&!ws.room.ffa&&hasTalent(ws.player,'blind')){
@@ -312,7 +312,7 @@ export function attachRooms(server,prepMs=preparation,{upgradeMs=10000,countMs=3
         initLoot(room);
         room.solo=m.solo===true;
         room.ffa=!room.solo&&m.ffa===true;
-        room.capacity=room.solo?1:room.ffa&&m.capacity===3?3:capacity;
+        room.capacity=room.solo?1:room.ffa?(m.capacity===3?3:capacity):m.capacity===2?2:capacity;
         rooms.set(code,room);
       }
       if(!room||(room.solo&&m.type==='join'))return error('Комната не найдена');
@@ -415,6 +415,7 @@ export function attachRooms(server,prepMs=preparation,{upgradeMs=10000,countMs=3
         ws.sentMarks=ws.trail?.length||0;
         send(ws,{type:'state',stage,serverTime:now,marks:marks?.length?marks:undefined,
         roundLimit:room.ffa?rounds:room.roundLimit??arenaRounds,
+        wins:!room.ffa&&players.length===2?Object.fromEntries(players.map(p=>[p.id,p.wins||0])):undefined,
         dropSeconds:fighting&&!room.ffa?Math.max(0,Math.ceil((room.nextDrop-now)/1000)):undefined,
         ready:room.ready?.has(ws),readyCount:room.ready?.size,
         night,vision:vision(ws.player,now),

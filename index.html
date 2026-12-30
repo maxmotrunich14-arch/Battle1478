@@ -6,7 +6,7 @@
 <link rel="icon" href="data:,">
 <canvas id="field" aria-label="Арена. Движение: WASD, стрелки или касание"></canvas>
 <main id="lobby">
-  <output id="version" aria-label="Версия игры">Пре-супер-альфа 0.0.3</output>
+  <output id="version" aria-label="Версия игры">Пре-супер-альфа 0.0.4</output>
   <section>
     <header><span>АРЕНА &nbsp; / &nbsp; PvP</span><span id="status" role="status">Подключение…</span></header>
     <h1>Кровавая арена</h1>
@@ -16,6 +16,7 @@
         <form id="create">
           <label>Режим игры
             <select id="mode">
+              <option value="duel">Дуэль · 1 на 1 · 4 раунда</option>
               <option value="arena">Арена · 2–4 игрока · 4 раунда</option>
               <option value="solo">Соло с копией</option>
               <option value="ffa3">FFA · 3 игрока · 3 раунда</option>
@@ -59,7 +60,10 @@
   <button id="shoot">Лук</button>
   <output id="result" hidden></output>
     <section id="prep" hidden>
+      <span id="round-heading" hidden></span>
+      <section id="duel-score" hidden><span></span><b></b><span></span></section>
       <strong id="countdown"></strong>
+      <button id="reopen" hidden>Прокачка · E</button>
       <button id="ready">Начать тренировку</button>
       <div id="training-cheats" hidden>
         <button id="infinite-talents" aria-pressed="false">∞ Очки талантов: выкл</button>
@@ -67,7 +71,7 @@
       </div>
   </section>
   <section id="talent-bar" hidden aria-label="Изученные таланты"></section>
-  <button id="drop-clock" hidden title="За каждую кучку фонтана +1 очко таланта"></button>
+  <output id="drop-clock" hidden title="За каждую кучку фонтана +1 очко таланта"></output>
 </nav>
 <output id="notice" hidden></output>
 <dialog id="upgrades" aria-label="Круг прокачки"></dialog>
