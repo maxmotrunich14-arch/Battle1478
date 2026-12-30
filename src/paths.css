@@ -1,0 +1,53 @@
+#paths{--accent:#9fc9ac;width:min(94vw,925px);max-height:93dvh;overflow:auto;color:var(--parchment);border:1px solid var(--brass);padding:22px;background:var(--panel);box-shadow:var(--rim);text-align:left}
+#paths[data-school=mage]{--accent:#c2a8e3}
+#paths::backdrop{background:#060a12cf}
+#paths button{margin:0;box-shadow:none;font:600 14px system-ui;background:#17202b;border:1px solid #675849;padding:9px 14px;width:auto;color:var(--parchment)}
+#paths button:enabled:is(:hover,:focus-visible){border-color:#f3d89c;background:#303a41}
+#paths header,#paths footer{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:#dcc499;font:14px system-ui;letter-spacing:0}
+#paths header h2{margin:0 auto 0 0;color:var(--parchment);font:bold 26px Georgia}
+#paths header button{padding:1px 10px;font-size:23px}
+#paths .chosen-path{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0;color:var(--accent);font:bold 17px Georgia}
+#paths .class-seal small{position:static;transform:none;white-space:normal;background:none;border:0}
+#paths .class-seal img{height:76px;filter:drop-shadow(0 0 8px var(--accent))}
+#paths .seal-mark{background:radial-gradient(var(--accent),#121922 70%)!important}
+#upgrades .tree div.school-core{position:absolute}
+#paths img{image-rendering:pixelated;height:42px}
+#paths button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,#111923);color:var(--accent)}
+#paths .tier{display:grid;grid-template-columns:78px repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+#paths .form{display:grid;place-content:center;justify-items:center;gap:6px;color:var(--accent);font:13px system-ui}
+#paths .form img{height:58px}
+#paths .ability{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 10px;opacity:1;background:linear-gradient(#253439,#121b25);text-align:center}
+#paths .ability svg{width:32px;height:32px;fill:none;stroke:var(--accent);stroke-width:2}
+#paths .ability strong{font:700 18px Georgia}
+#paths .ability em{font:600 12px system-ui;color:var(--accent)}
+#paths .ability span{font:14px/1.4 system-ui;color:#dbdcd6}
+#paths .ability b{margin-top:auto;padding-top:5px;color:#dec18a}
+#paths .ability:disabled:not([aria-pressed=true]) b{color:#aaab9f}
+#paths .vacant{display:grid;place-items:center;border:1px solid #40474b;background:#0e151b99;color:#70634f;font:24px Georgia}
+#paths footer{padding-top:12px;border-top:1px solid var(--edge)}
+#paths footer span{flex:1;min-width:180px}
+#paths .class-seal{position:absolute;z-index:8;inset:0;display:grid;align-content:center;justify-items:center;gap:10px;overflow:hidden;background:radial-gradient(ellipse,#17231eee 0%,#101722f5 58%,#080d15f7);pointer-events:none;animation:seal-reveal 1.75s ease both}
+#paths .seal-rays{position:absolute;width:min(70vw,500px);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from 0deg,#f2d68a25 0deg 3deg,transparent 3deg 15deg);mask:radial-gradient(transparent 0 34%,#000 35% 61%,transparent 62%);animation:seal-spin 1.75s cubic-bezier(.2,.7,.2,1) both}
+#paths .seal-mark{z-index:1;display:grid;place-items:center;width:108px;height:108px;border:2px solid #f1d38a;border-radius:50%;background:radial-gradient(circle,#586044,#18251f 68%);color:#fff1bd;font:64px Georgia;text-shadow:0 0 20px #f7d16a;box-shadow:0 0 35px #f0cd6b70,inset 0 0 18px #ffedab55;animation:seal-stamp .72s cubic-bezier(.16,1.4,.4,1) both}
+#paths .class-seal strong,#paths .class-seal small{z-index:1;text-align:center;text-shadow:0 2px 5px #000}
+#paths .class-seal strong{color:#fff0bf;font:bold 25px Georgia;animation:seal-text .55s .25s both}
+#paths .class-seal small{color:#d9c28c;font:600 11px system-ui;letter-spacing:.16em;animation:seal-text .55s .42s both}
+@keyframes seal-reveal{0%{opacity:0}12%,82%{opacity:1}100%{opacity:0}}
+@keyframes seal-spin{0%{transform:rotate(-150deg) scale(.18);opacity:0}25%{opacity:1}100%{transform:rotate(90deg) scale(1.2);opacity:0}}
+@keyframes seal-stamp{0%{transform:scale(.05) rotate(-80deg);opacity:0}72%{transform:scale(1.18) rotate(8deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+@keyframes seal-text{from{opacity:0;transform:translateY(12px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+#notice{position:fixed;top:22%;left:50%;transform:translateX(-50%);background:#131922ed;padding:10px 16px;color:var(--parchment);border:1px solid var(--brass);pointer-events:none;text-align:center}
+@media(max-width:700px){
+  #paths{padding:14px}
+  #paths header h2{font-size:20px}
+  #paths .schools button{font-size:14px;gap:6px;padding:6px}
+  #paths .tier{grid-template-columns:42px repeat(3,minmax(0,1fr));gap:6px}
+  #paths .form img{height:42px}
+  #paths .tier:has(.ability) .form{grid-row:1/4}
+  #paths .ability{grid-column:2/5;padding:10px;gap:4px}
+  #paths .ability svg{display:none}
+  #paths .ability span{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  #paths .class-seal,#paths .seal-rays,#paths .seal-mark,#paths .class-seal strong,#paths .class-seal small{animation-duration:.01ms}
+}

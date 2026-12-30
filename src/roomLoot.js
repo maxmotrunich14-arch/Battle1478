@@ -6,15 +6,30 @@ export function initLoot(room){
   room.loot=createBoneCurrency();
 }
 
+export const fountainBoneSpacing=84;
+const fullTurn=Math.PI*2,fountainRadius=125;
+export function fountainPoints(piles,random=Math.random){
+  const offset=random()*fullTurn;
+  let best=[];
+  for(let i=0;i<72;i++){
+    const phase=offset+i*fullTurn/72;
+    const points=Array.from({length:3},(_,n)=>{
+      const angle=phase+n*fullTurn/3;
+      return {x:Math.cos(angle)*fountainRadius,y:Math.sin(angle)*fountainRadius};
+    }).filter(p=>piles.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>=fountainBoneSpacing));
+    if(points.length>best.length)best=points;
+    if(best.length===3)break;
+  }
+  return best;
+}
+
 export function rainBones(room,now){
   if(now<room.nextDrop||room.loot.piles.length>97||room.loot.piles.filter(p=>p.fountain).length>=9)return;
-  room.nextDrop=now+8000;
-  const phase=Math.random()*Math.PI;
-  for(let i=0;i<3;i++){
-    const angle=phase+i*2*Math.PI/3;
+  const points=fountainPoints(room.loot.piles);
+  room.nextDrop=now+(points.length?8000:1500);
+  for(let i=0;i<points.length;i++){
     const born=now+i*180;
-    room.loot.piles.push({x:Math.sign(Math.cos(angle))*(68+65*Math.abs(Math.cos(angle))),
-      y:Math.sin(angle)*165,amount:1,fountain:true,born,ready:born+1250});
+    room.loot.piles.push({...points[i],amount:1,fountain:true,born,ready:born+1250});
   }
 }
 
@@ -48,6 +63,7 @@ export function collect(room,players,now){
     }
     if(owner){
       owner.bones+=pile.amount;
+      (room.pickups??=[]).push({id:owner.id,x:pile.x,y:pile.y,amount:pile.amount,remains:pile.remains});
       piles.splice(i,1);
     }
   }

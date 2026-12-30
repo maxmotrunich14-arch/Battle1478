@@ -151,7 +151,7 @@ function treePage(school,talents){
   </div>`;
 }
 
-export function createUpgradeWheel(dialog,talents){
+export function createUpgradeWheel(dialog,talents,options={}){
   const preview=!talents;
   talents??={populated:()=>true,unlocked:()=>true,studied:()=>false,availableCount:()=>0,requirement:()=>''};
   let school=null;
@@ -167,12 +167,24 @@ export function createUpgradeWheel(dialog,talents){
       ${school?treePage(school,talents):mainRing(talents,preview)}
       <div class="slots" aria-live="polite">${hint()}</div>
       <button data-close autofocus><kbd>E</kbd> Закрыть</button>`;
+    if(options.onSubclass){
+      for(const node of dialog.querySelectorAll('[data-talents]'))node.remove();
+      if(school){
+        const core=document.createElement('div');
+        core.className='school-core';
+        core.innerHTML=`<svg viewBox="0 0 56 56" aria-hidden="true">${icons[school.id]}</svg>Подкласс`;
+        dialog.querySelector('.tree').append(core);
+      }
+    }
     if(preview){
       for(const node of dialog.querySelectorAll('[data-talents],.ready-badge,.subnode-count'))node.remove();
       for(const node of dialog.querySelectorAll('[data-sub]')){node.disabled=true;node.classList.add('preview-open')}
       for(const node of dialog.querySelectorAll('[data-branch]')){
-        const locked=previewLocked.has(node.dataset.branch);
+        const locked=previewLocked.has(node.dataset.branch)||
+          !!options.lockedBranch&&node.dataset.branch!==options.lockedBranch;
         node.classList.add(locked?'preview-locked':'preview-open');
+        node.setAttribute('aria-disabled',String(locked));
+        node.classList.toggle('chosen',node.dataset.branch===options.lockedBranch);
       }
     }
     for(const item of dialog.querySelectorAll('[data-branch],[data-sub]')){
@@ -194,7 +206,9 @@ export function createUpgradeWheel(dialog,talents){
   };
   function activate(item){
     if(item.getAttribute('aria-disabled')==='true'){explain(item);return}
-    if(item.dataset.branch)visit(branches.find(b=>b.id===item.dataset.branch));
+    if(item.dataset.sub&&options.onSubclass)options.onSubclass(school.id,item.dataset.sub);
+    else if(item.dataset.branch&&options.onBranch)options.onBranch(item.dataset.branch);
+    else if(item.dataset.branch)visit(branches.find(b=>b.id===item.dataset.branch));
     else if(!preview)talents.open(item.dataset.talents||item.dataset.sub,render);
   }
   dialog.onclick=e=>{
@@ -209,6 +223,8 @@ export function createUpgradeWheel(dialog,talents){
     get open(){return dialog.open},
     get schoolId(){return talents.schoolId},
     reset(){school=null;if(dialog.open)dialog.close()},
+    refresh(){if(dialog.open)render()},
+    resume(){render();dialog.showModal()},
     toggle(){if(dialog.open)dialog.close();else{visit(null);dialog.showModal()}}
   };
 }

@@ -34,7 +34,7 @@ export function createProjectileRuntime(hero,random=Math.random){
       ...shot,item,x:hero.x,y:hero.y,left:item.reach,hit:new Set(),
       damage:misfire?(config.misfireDamage??1):talentDamage(hero,shot.damage,random),
       pierce:Math.max(1,misfire?(config.misfirePierce??1):(config.pierce??1)+(hero.pierce||0)),
-      speed:(config.speed??700)*(.72+.28*(shot.charge??1)),hitRadius:config.hitRadius??3,
+      speed:projectileSpeed(config.speed??700,shot.charge??1),hitRadius:config.hitRadius??3,
       visual:config.visual??'arrow',color:item.color
     });
     return true;
@@ -88,3 +88,4 @@ export function createProjectileRuntime(hero,random=Math.random){
     reset(){shooter=null;projectiles=[]}
   };
 }
+export const projectileSpeed=(base,charge)=>base*(.72+.28*charge);

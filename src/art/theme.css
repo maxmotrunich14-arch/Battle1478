@@ -1,0 +1,85 @@
+:root{
+  --iron:#141a23;--slate:#232e39;--edge:#675849;--brass:#c49a66;
+  --parchment:#f1e3c5;--muted:#b4b6ac;--wine:#852f3b;--mint:#9ac5b3;
+  --panel:linear-gradient(155deg,#222d37,#141b24 54%,#10161e);
+  --rim:0 0 0 3px #0c1119,inset 0 0 0 4px #161c25,inset 0 0 0 5px #625342,0 20px 55px #05091199;
+}
+.arena-mark{display:block;margin:0 auto;width:min(210px,48vw);image-rendering:pixelated;filter:drop-shadow(0 3px #090e15)}
+body :is(#edition-choice,#start,#paused,#town-panel,#dev-menu,#dev-password-dialog,#prep,#result),
+#lobby section{
+  background:var(--panel);color:var(--parchment);border:1px solid var(--brass);
+  outline:none;box-shadow:var(--rim);
+}
+body #edition-choice{width:min(420px,92vw);padding:26px 34px}
+#edition-choice .town-kicker{display:none}
+body #edition-title,#lobby h1{font:bold clamp(26px,4vw,42px) Georgia,serif;color:var(--parchment);text-shadow:0 3px #301d22;margin:4px 0 22px}
+body #edition-title{font-size:clamp(22px,5vw,32px)}
+body :is(#edition-choice,#start,#paused,#lobby,#prep) button,
+#hud>button:not(#roll,#shoot){
+  background:#26323d;color:var(--parchment);border:1px solid #8c7658;
+  box-shadow:inset 0 2px #ffffff0c,0 2px #090e16;
+  font:600 14px/1.3 system-ui;letter-spacing:.1px;
+}
+body :is(#edition-choice,#start) button{font-size:16px}
+body #edition-choice button:first-of-type,body #start button[data-mode=arena],#lobby button.primary,#prep #ready{
+  background:linear-gradient(#963947,#752635);border-color:#cca470;color:#ffedcc;
+  box-shadow:inset 0 2px #edaa8340,0 2px #090e16;
+}
+body :is(#edition-choice,#start,#paused,#lobby,#prep,#hud) button:enabled:is(:hover,:focus-visible){
+  border-color:#e1bd84;filter:brightness(1.15);outline:none
+}
+body #lobby{background:linear-gradient(#0c141faa,#070c14db)}
+#lobby section{width:min(832px,100%);padding:24px 36px 25px}
+#lobby header{color:var(--brass);font:600 12px system-ui;letter-spacing:1.5px}
+#lobby .arena-mark{margin-top:-17px;pointer-events:none}
+#lobby .columns{grid-template-columns:1fr 1.15fr;gap:32px;border-color:var(--edge)}
+#lobby :is(label,h2){color:#d8c4a3}
+#lobby :is(input,#mode){font:15px/1.3 system-ui;letter-spacing:normal;text-shadow:none;background:#0e151d;border:1px solid #49515a;padding:10px 12px;color:var(--parchment)}
+#lobby :is(input,select):focus{outline:1px solid var(--brass);outline-offset:1px}
+#lobby #list{background:#0d141cb3;border-color:#39434c;height:calc(100% - 38px);min-height:144px}
+#lobby #list:empty{display:grid;place-content:center;color:var(--muted);text-align:center;gap:12px;font-size:14px}
+#lobby #list:empty:before{content:'';display:block;width:32px;height:32px;margin:auto;background:center/contain no-repeat url('../../art/currencies/bone.png');opacity:.55;image-rendering:pixelated}
+#lobby #list:empty:after{content:'Пока нет открытых комнат'}
+#lobby #error:empty{min-height:0;padding:0}
+#lobby footer{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 24px;margin-top:22px;border-top:1px solid var(--edge);padding-top:16px}
+#lobby .classic-link{margin:0;padding:4px;background:none;border:0;font:14px system-ui;color:#d3b780}
+#lobby .classic-link:hover{color:var(--parchment);text-decoration:underline}
+#hud{gap:6px;padding:12px}
+#hud>div,#hud>button:not(#roll,#shoot),#hud small{
+  background:#111923ed;box-shadow:inset 0 1px #ffffff0d,0 2px #080c12aa;
+  border:1px solid #59616a;font:600 13px/1.25 system-ui;padding:9px 12px;min-height:38px;
+}
+#hud>div{color:#d9bd8f}
+#hud>button:not(#roll,#shoot):disabled{opacity:1;color:#a6a9a7;border-color:#414954}
+#hud>button#bones{padding-block:5px;height:38px}
+#hud #bones .bone-icon{width:21px;height:21px}
+#hud #overview[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+#hud small{font-size:12px;font-weight:400;letter-spacing:.2px;color:#d3cfbf}
+#hud #prep{padding:17px 20px}
+#hud #countdown{color:var(--parchment)}
+#hud #choices .picked{background:#29433e;color:#c3e7d8;border-color:var(--mint)}
+#inventory .bag-center{background:radial-gradient(#202a34,#101720 72%);box-shadow:0 0 0 2px #080d17,0 0 0 3px var(--edge)}
+#inventory #inventory-title{font:700 min(4.6cqw,24px) Georgia;color:var(--parchment)}
+#inventory .slot span{font-family:system-ui;background:var(--iron);border-color:var(--edge);border-radius:1px}
+#inventory .slot img{image-rendering:pixelated}
+#inventory .slot[aria-pressed=true]{border-color:#e4c38d;box-shadow:0 0 0 4px #080b15,inset 0 0 0 4px #1c2129,inset 0 0 0 5px #b99761}
+#upgrades[open] [data-branch]:not(.chosen):not(:hover):not(:focus-visible) .slice{stroke:#998165;fill:#19232e}
+#upgrades[open] [data-branch].preview-open:not(:hover):not(:focus-visible) .slice{fill:color-mix(in srgb,currentColor 14%,#141e29);stroke:color-mix(in srgb,currentColor 55%,#b7ac91)}
+#upgrades[open] button:focus-visible{outline:none;border-color:var(--brass);box-shadow:0 0 0 2px #101721}
+#upgrades[open] text{fill:var(--parchment)}
+#upgrades[open] .subnode .subnode-name{background:var(--iron);border-color:#877256}
+@media(max-width:850px){#hud small{display:none}}
+@media(max-width:700px){
+  #lobby section{padding:18px}
+  #lobby .columns{grid-template-columns:1fr;gap:18px}
+  #lobby .columns>div{min-width:0}
+  #lobby .arena-mark{margin-top:0;width:140px}
+  #lobby #list{height:145px;min-height:0}
+  #hud{padding:6px;gap:4px}
+  #hud>button:not(#roll,#shoot),#hud>div{padding:7px;font-size:12px;min-height:34px}
+  #hud #bones .bone-icon{width:17px;height:17px}
+}
+@media(max-height:560px){.arena-mark{display:none}}
+@media(prefers-reduced-motion:reduce){
+  #inventory[open],#upgrades[open],#upgrades .subnode.preview-open,#gear-ring[open]{animation:none}
+}

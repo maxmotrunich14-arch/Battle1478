@@ -1,3 +1,5 @@
+import {drawBraziers} from './art/effects.js';
+import {gateBlock} from './art/stone.js';
 export const TAU = Math.PI * 2;
 export const worldScale=2;
 export const floorRadius=600;
@@ -25,7 +27,7 @@ export const arena = {
 };
 
 // Bake the masonry, plants and inlays once, independently of the camera.
-export function buildArena(){
+export function buildArena(symmetric=false){
   const map=document.createElement('canvas');
   map.width=map.height=2700;
   const c=map.getContext('2d');
@@ -110,7 +112,7 @@ export function buildArena(){
       const cut=2+random()*5;
       c.save();c.translate(x,y);
       path([[1,cut],[cut,1],[w-4,1],[w,5],[w,31],[w-5,35],[4,35],[1,31]],
-        pick(['#424f59','#44525c','#46545d','#414f5a','#485660']));
+        pick(['#394650','#3e4a54','#414e56','#384550','#414e55']));
       path([[2,cut],[cut,2],[w-5,2]],'#b0ccc51c',1.5);
       for(let k=0;k<12;k++)rect(random()*w,random()*34,2+Math.floor(random()*7),2,pick(['#b3c9cd0c','#15233016']));
       if(random()<.17)path([[w-4,1],[w-16,8],[w-15,13],[w-24,19]],'#29384299',1.4);
@@ -141,25 +143,7 @@ export function buildArena(){
   shade(505,606,'#07132400','#07111fbd');
   c.restore();
 
-  // Compass and runic inscription at spawn.
-  c.save();c.scale(.74,.74);
-  const gold='#c4b789a6';
-  ring(134,'#24303c55');ring(134,gold,2);ring(129,gold,1);
-  ring(105,gold,1.5);ring(100,gold,1);ring(54,gold,2);
-  radial(8,i=>{
-    const tip=i%2?85:109;
-    path([[0,-tip],[-19,-45],[0,-55],[19,-45],[0,-tip]],gold,1.6);
-    path([[0,-tip],[0,-55],[19,-45]],'#c4b78952');
-    path([[0,-144],[-6,-132],[0,-120],[6,-132]],'#ddc892');
-    path([[0,-137],[-2,-132],[0,-127],[2,-132]],'#454953');
-  });
-  radial(40,i=>{
-    if(i%5===0)return;
-    path([[-4,-112],[-4,-122],[4,-116],[0,-113]],gold,1.7);
-    if(i%3)path([[4,-122],[4,-112]],gold,1.7);
-    if(i%2)path([[-6,-116],[1,-122]],gold,1.6);
-  });
-  c.restore();
+  // Leave the centre clear for the reliquary.
   const wall=['#606873','#505d6b','#566273','#65707b','#535e6d'];
   stones(600,12,96,dark);
   stones(612,26,96,wall,Math.PI/96);
@@ -192,8 +176,7 @@ export function buildArena(){
       const x=side*76;
       rect(x-24,-512,48,117,'#121722');
       for(let j=0;j<5;j++){
-        rect(x-20,-510+j*22,40,19,pick(wall));
-        rect(x-20,-510+j*22,40,3,'#8c8c88');
+        gateBlock(j)(c,x-22,-510+j*22,44,23);
       }
       rect(x-26,-439,52,52,'#141924');
       rect(x-23,-438,46,46,'#817a72');
@@ -205,6 +188,17 @@ export function buildArena(){
       arena.fires.push([x*Math.cos(angle)+r*Math.sin(angle),x*Math.sin(angle)-r*Math.cos(angle)]);
     }
     c.restore();
+  }
+  if(symmetric){
+    // Mirror one octant exactly, including cracks and foliage. Only at map creation.
+    const image=c.getImageData(0,0,map.width,map.height);
+    const data=new Uint32Array(image.data.buffer),n=map.width,h=n/2;
+    for(let y=0;y<h;y++)for(let x=0;x<=y;x++){
+      const color=data[y*n+x],i=n-1-x,j=n-1-y;
+      data[y*n+i]=data[j*n+x]=data[j*n+i]=color;
+      data[x*n+y]=data[i*n+y]=data[x*n+j]=data[i*n+j]=color;
+    }
+    c.putImageData(image,0,0);
   }
   return map;
 }
@@ -255,19 +249,5 @@ export function glow(c,x,y,r,color){
   c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
 }
 export function drawFires(c,t){
-  arena.fires.forEach(([x,y],i)=>{
-    c.save();c.translate(x,y);
-    c.globalCompositeOperation='lighter';
-    glow(c,0,0,87+6*Math.sin(6*t+i),'#fa6410a6');
-    glow(c,0,0,34,'#fe5800cb');
-    c.globalCompositeOperation='source-over';
-    for(let k=0;k<21;k++){
-      const p=(k*.37+t*1.45+i*.63)%1;
-      const s=10-8*p;
-      c.fillStyle=p<.38?'#ffdc52':p<.65?'#ff9127':'#f75718';
-      c.fillRect(Math.round(Math.sin(k*19+i+t*5)*(8-p*4)-s/2),Math.round(4-30*p),s,s);
-    }
-    c.fillStyle='#fff7ae';c.fillRect(-5,-6,10,12);c.fillRect(-2,-12,5,9);
-    c.restore();
-  });
+  drawBraziers(c,arena.fires,t,glow);
 }

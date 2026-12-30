@@ -18,12 +18,30 @@ import bow1 from './assets/sounds/bow-attack-1.wav';
 import bow2 from './assets/sounds/bow-attack-2.wav';
 import whip from './assets/sounds/torch-attack-strike-1.wav';
 import dodge from './assets/sounds/dirt-jump.wav';
+import skeletonStep1 from './assets/sounds/skeleton-step-1.wav';
+import skeletonStep2 from './assets/sounds/skeleton-step-2.wav';
+import skeletonHit1 from './assets/sounds/skeleton-hit-1.wav';
+import skeletonHit2 from './assets/sounds/skeleton-hit-2.wav';
+import skeletonHit3 from './assets/sounds/skeleton-hit-3.wav';
+import skeletonDeath from './assets/sounds/skeleton-death.wav';
+import bonePickupUrl from './assets/sounds/blood-pickup.wav';
+import splat1 from './assets/sounds/blood-splat-1.wav';
+import splat2 from './assets/sounds/blood-splat-2.wav';
+import unlockUrl from './assets/sounds/lock-unlock.wav';
+import gateUrl from './assets/sounds/gate-creak.wav';
 
 export const sfx=(()=>{
   const clips={
     swing:[swingUrl],
     sword:[sword1,sword2],bow:[bow1,bow2],whip:[whip],
     dodge:[dodge],
+    skeletonStep:[skeletonStep1,skeletonStep2],
+    skeletonHit:[skeletonHit1,skeletonHit2,skeletonHit3],
+    skeletonDeath:[skeletonDeath],
+    bonePickup:[bonePickupUrl],
+    splat:[splat1,splat2],
+    unlock:[unlockUrl],
+    gate:[gateUrl],
     heroHurt:[heroHurtUrl],
     dummyHit:[dummyHitUrl],
     snowStep:[snowStep1Url,snowStep2Url,snowStep3Url,snowStep4Url],
@@ -35,6 +53,7 @@ export const sfx=(()=>{
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   let enabled=true,unlocked=false;
   let heroStepTimer=0;
+  let skeletonStepTimer=0,hitReady=0,deathReady=0,lastBoneSound=-Infinity;
   let context,musicBuffer,musicSource,musicOn=false;
 
   function poolFor(url,size=2){
@@ -52,7 +71,7 @@ export const sfx=(()=>{
     return pool;
   }
   for(const [name,list] of Object.entries(clips)){
-    const size=name==='snowStep'||name==='stoneStep'?3:2;
+    const size=['snowStep','stoneStep','skeletonStep','skeletonHit','splat'].includes(name)?3:2;
     for(const url of list)poolFor(url,size);
   }
 
@@ -122,6 +141,7 @@ export const sfx=(()=>{
 
   function reset(){
     heroStepTimer=0;
+    skeletonStepTimer=0;hitReady=0;deathReady=0;lastBoneSound=-Infinity;
     stopPools();
   }
 
@@ -202,6 +222,31 @@ export const sfx=(()=>{
     play(clips.dummyHit,.58*volume,.94+Math.random()*.12);
   }
 
+  function skeletonHit(x,y,hero){
+    const now=performance.now(),volume=falloff(x,y,hero);
+    if(now<hitReady||volume<=.03)return;
+    hitReady=now+70;
+    play(clips.skeletonHit,.48*volume,.9+Math.random()*.18);
+  }
+
+  function skeletonDies(x,y,hero){
+    const now=performance.now(),volume=falloff(x,y,hero);
+    if(now<deathReady||volume<=.03)return;
+    deathReady=now+100;
+    play(clips.skeletonDeath,.5*volume,.94+Math.random()*.12);
+  }
+
+  function updateSkeleton(dt,skeleton,hero){
+    if(!enabled||!skeleton?.hp)return;
+    const moving=Math.hypot(skeleton.vx||0,skeleton.vy||0)>35;
+    if(!moving){skeletonStepTimer=Math.min(skeletonStepTimer,.1);return}
+    skeletonStepTimer-=dt;
+    if(skeletonStepTimer>0)return;
+    skeletonStepTimer=.34+Math.random()*.1;
+    const volume=falloff(skeleton.x,skeleton.y,hero);
+    if(volume>.03)play(clips.skeletonStep,.34*volume,.9+Math.random()*.18);
+  }
+
   function updateHeroFootsteps(dt,hero,snow){
     if(!enabled)return;
     const moving=Math.hypot(hero.vx,hero.vy)>35;
@@ -215,6 +260,16 @@ export const sfx=(()=>{
   return {
     unlock,reset,swing,heroHurt,defeat,
     dummyHit,updateHeroFootsteps,startRound,stopAmbience,stopAll,
+    skeletonHit,skeletonDies,updateSkeleton,
+    bonePickup:()=>{
+      const now=performance.now();
+      if(now-lastBoneSound<85)return;
+      lastBoneSound=now;
+      play(clips.bonePickup,.42,1.02);
+    },
+    splat:(x,y,hero,big=false)=>play(clips.splat,(big?.4:.27)*falloff(x,y,hero),.92+Math.random()*.16),
+    unlockSound:()=>play(clips.unlock,.32,1.05),
+    gate:()=>play(clips.gate,.25,.98),
     shoot:()=>play(clips.bow,.34),
     dodge:()=>play(clips.dodge,.29,1.2),
     get enabled(){return enabled},

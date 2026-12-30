@@ -3,6 +3,7 @@ import { settings } from './settings.js';
 import { sfx } from './audio.js';
 import { createFear } from './fear.js';
 import playerTextureUrl from '../art/hero/player-texture.png';
+import {portraits} from './art/levels.js';
 
 const HURT_FADE=.18;
 
@@ -112,8 +113,20 @@ playerTexture.src=playerTextureUrl;
 export function playerStep(p){
   return Math.sin(p.walk)*Math.min(1,Math.hypot(p.vx,p.vy)/p.speed);
 }
-function drawHero(c,step,hurt){
+const forms=Object.fromEntries(Object.entries(portraits).map(([key,urls])=>[key,urls.map(url=>{
+  const image=new Image();
+  image.onload=()=>{image.flash=makeTintedSprite(image)};
+  image.src=url;
+  return image;
+})]));
+function drawHero(c,step,hurt,p){
   const bob=-.55*Math.abs(step);
+  const form=forms[p.branch]?.[p.level-1];
+  if(form?.flash){
+    const h=19+(p.level-1)*.6,w=h*form.width/form.height;
+    c.drawImage(hurt?form.flash:form,-w/2,bob+8-h,w,h);
+    return;
+  }
   if(playerTexture.complete&&playerTexture.naturalWidth){
     c.drawImage(hurt&&playerTextureHurt?playerTextureHurt:playerTexture,-7,bob-11,14,19);
   }else c.drawImage(hurt?bodyHurt:body,-7,bob-11);
@@ -136,26 +149,26 @@ export function drawPlayer(c,p=player,pose,bright=false){
   }
   if(pose)pose(c);
   const step=p.dodge?0:playerStep(p);
-  const pixel=73/(settings.snowEnabled?22:19);
+  const pixel=73/(settings.snowEnabled&&!p.level?22:19);
   c.translate(0,34-8*pixel);
   c.scale(p.facing*pixel,pixel);
   // A soft side-to-side lean gives the floating cloak a little life while moving.
   c.rotate(step*.045);
   c.translate(step*.28,0);
   c.imageSmoothingEnabled=false;
-  drawHero(c,step,false);
+  drawHero(c,step,false,p);
   const flash=Math.min(1,p.hurtFlash/HURT_FADE);
   if(flash>0){
     c.save();
     c.globalAlpha*=flash;
-    drawHero(c,step,true);
+    drawHero(c,step,true,p);
     c.restore();
   }
   if(bright){
     c.save();
     c.globalCompositeOperation='lighter';
-    drawHero(c,step,false);
-    drawHero(c,step,false);
+    drawHero(c,step,false,p);
+    drawHero(c,step,false,p);
     c.restore();
   }
   c.restore();

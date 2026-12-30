@@ -1,5 +1,5 @@
 import {arena,TAU,wallDistance} from './arena.js';
-import {packSprite} from './weapons/pack.js';
+import {drawArchery} from '../../src/weapons/visuals/bow.js';
 import {makeSprite,makeTintedSprite} from './player.js';
 import {createShooter} from './shooter.js';
 import {createArcherAI} from './archerAI.js';
@@ -101,15 +101,7 @@ function drawWeapon(c,u,scale,elapsed){
   c.restore();
   c.translate(0,-8);
   c.rotate(angle);
-  const limb=stats.weapon==='longbow'?40:33;
-  c.beginPath();c.moveTo(22,-limb);c.lineTo(nock,0);c.lineTo(22,limb);
-  c.strokeStyle='#091523';c.lineWidth=5;c.stroke();
-  c.strokeStyle='#dcffe5';c.lineWidth=2;c.stroke();
-  if(stats.weapon==='longbow')c.drawImage(packSprite('longbow')??bow,16,-44,36,88);
-  else c.drawImage(bow,16,-37,33,74);
-  if(p){
-    drawArrow(c,{x:nock+22,y:8,angle:0});
-  }
+  drawArchery(c,40,nock,stats.weapon==='longbow'?98:82,p>0);
 }
 
 function slot(hero,angle){

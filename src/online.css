@@ -11,7 +11,6 @@ header,h2,.row,form#join,nav,nav div{display:flex;align-items:center;gap:10px}
 header,h2{justify-content:space-between}
 header{font:bold 12px monospace;letter-spacing:1px;color:#dfb678}
 #status.online{color:#89e7bc}
-#lobby .gem{width:28px;height:28px;margin:4px auto 16px;transform:rotate(45deg);background:linear-gradient(135deg,#ff9280,#da2342 45%,#880e30 46%);border:3px ridge #ffcb7d;box-shadow:0 0 28px #fa27365c}
 h1,h2,button{font-family:Georgia,serif}
 h1{text-align:center;margin:0 0 28px;font-size:clamp(28px,6vw,52px);color:#ffdfa3;text-shadow:0 3px #5d292a}
 .columns{display:grid;grid-template-columns:2fr 3fr;gap:32px;border-top:1px solid #806641;padding-top:22px}
@@ -34,6 +33,8 @@ button:disabled{opacity:.55;cursor:default}
 .classic-link{display:block;width:max-content;max-width:100%;margin:10px auto 0;padding:9px 13px;border:1px solid #806641;color:#f0d19a;text-align:center;text-decoration:none;font-size:14px}
 .classic-link:hover{background:#252d3d;color:#fff3cf}
 #field{cursor:crosshair}
+#bones{display:inline-flex;align-items:center;gap:8px}
+#bones .bone-icon{width:25px;height:25px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 1px 2px #000)}
 #overview[aria-pressed=true]{background:#68452a;border-color:#ffcc78}
 #hud:has(#prep:not([hidden])) #overview{display:none}
 #prep{position:absolute;bottom:2dvh;left:50%;transform:translateX(-50%);width:min(94vw,650px);background:linear-gradient(#202636f7,#090f1dfc);border:1px solid #ca984e;outline:3px double #695338;outline-offset:3px;padding:10px;text-align:center;pointer-events:auto;box-shadow:0 8px 30px #0009}
@@ -43,25 +44,33 @@ button:disabled{opacity:.55;cursor:default}
 #choices em{display:block;margin-top:4px;font:12px system-ui;color:#c1ccda}
 #choices .picked{background:#194639;color:#a7ffcc;border-color:#88efbd;opacity:1}
 #ready{margin-top:8px;padding-inline:18px;background:#85263c}
-#hud:has(#prep:not([hidden])) :is(small,#shoot,#roll,#bones,#heal,#inventory-button,#talent-button){display:none}
+#hud:has(#prep:not([hidden])) :is(small,#shoot,#roll,#bones,#heal,#inventory-button){display:none}
 #mode{display:block;width:100%;margin:6px 0 15px;padding:11px 8px;background:#0a101b;color:#fff;border:1px solid #625644;font:15px system-ui;cursor:pointer}
 #hud #result{font-size:clamp(16px,2vw,23px);line-height:1.6;overflow-wrap:anywhere;max-height:65dvh;overflow:auto;pointer-events:auto}
-#inventory{width:min(94vw,460px);color:#ffeecd;background:#101725;border:2px solid #b8955f;text-align:left;padding:20px}
-#inventory button{margin:0;width:auto}
-#inventory h2{margin:0;color:#ffdfa3}
-#bag-hp{color:#89e7bc;margin:12px 0}
-.bag-row,.bag-actions{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid #675941}
-.bag-row p{margin:5px 0;color:#cfc7b8;font-size:14px}
-#inventory canvas,#bag-icon{position:static;flex:none;width:72px;height:72px;background:#090d16;border:1px solid #675941}
-#inventory .bag-actions button{flex:1}
+#inventory{width:min(96vw,83dvh,630px);aspect-ratio:1;padding:0;border:0;background:none;color:#ffeecd;overflow:visible;container-type:inline-size}
+#inventory::backdrop{background:radial-gradient(circle,#07081488,#050813d9 75%)}
+#inventory[open]{animation:bag-unfold .2s ease-out;outline:none;box-shadow:none;border:0}
+#inventory button:focus{outline:none}
+#inventory #bag-close{border:0;background:none;box-shadow:none}
+#inventory #bag-close:focus-visible{color:#ffdf93;text-decoration:underline}
+@keyframes bag-unfold{from{opacity:0;scale:.45}}
+#inventory:before,#inventory:after{content:'';position:absolute;inset:14%;border-radius:50%;border:1px solid #efca8473;pointer-events:none}
+#inventory:after{inset:16%;border:1px dashed #edc68350}
+#inventory .slot{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);padding:0;width:18%;aspect-ratio:1;z-index:1;border-radius:50%;background:radial-gradient(#293144,#101522 75%);border:2px solid #ab8b58;box-shadow:0 0 0 4px #0c0e18,inset 0 0 0 5px #141927,inset 0 0 0 6px #836540}
+#inventory .slot :is(svg,img){width:62%;height:auto;filter:drop-shadow(1px 2px 1px #050610)}
+#inventory .slot[aria-pressed=true]{border-color:#ffd78b;box-shadow:0 0 0 4px #080b15,0 0 22px #efbc67}
+#inventory .slot:enabled:is(:hover,:focus-visible){border-color:#ffe9b7;transform:translate(-50%,-50%) scale(1.09)}
+.slot span{position:absolute;top:100%;white-space:nowrap;background:#101522;padding:2px 7px;border:1px solid #836540;border-radius:5px;font-size:clamp(11px,3cqw,16px)}
+.bag-center{position:absolute;inset:25%;display:grid;place-content:center;text-align:center;gap:1cqw;border-radius:50%;background:#0b111eee;font-size:min(3.6cqw,18px)}
+#bag-hp{color:#89e7bc}
+#bag-hint{font-size:.8em;max-width:36cqw;color:#d4c7ad;text-wrap:balance}
+#bag-close{justify-self:center;font-size:inherit;padding:1cqw 2cqw;border-radius:20px}
 #upgrades .subnode:disabled{opacity:1;cursor:default}
 /* PvP classes preview: the archer and mage schools stay open and glow, the other two are locked. */
-#upgrades [data-branch].preview-open{animation:preview-open-pulse 2.4s ease-in-out infinite}
 #upgrades [data-branch].preview-open .slice{fill:color-mix(in srgb,currentColor 26%,#10182a);stroke:currentColor;stroke-width:4}
-#upgrades [data-branch].preview-open .symbol{filter:drop-shadow(0 0 8px currentColor) drop-shadow(0 0 3px currentColor)}
+#upgrades [data-branch].preview-open .symbol{filter:drop-shadow(0 2px 1px #101721)}
 #upgrades [data-branch].preview-open text{fill:#fff9e8}
 #upgrades [data-branch].preview-open:is(:hover,:focus-visible) .slice{fill:color-mix(in srgb,currentColor 38%,#10182a);stroke:#fff6dc;stroke-width:5}
-@keyframes preview-open-pulse{50%{filter:drop-shadow(0 0 11px color-mix(in srgb,currentColor 70%,transparent))}}
 #upgrades [data-branch].preview-locked{opacity:.88;filter:none;cursor:help}
 #upgrades [data-branch].preview-locked .slice{fill:#0b1120;stroke:#6f6554;stroke-width:3}
 #upgrades [data-branch].preview-locked .symbol{filter:grayscale(.85) brightness(.5);opacity:.7}
@@ -78,7 +87,6 @@ button:disabled{opacity:.55;cursor:default}
 @media(pointer:fine){#shoot,#roll{display:none}}
 @media(pointer:coarse),(max-width:730px){nav small{display:none}}
 @media(any-pointer:coarse){#shoot,#roll{display:block}}
-@media(max-width:600px){#talent-button{margin-left:auto}}
 nav{pointer-events:none;padding:16px;align-items:start;flex-wrap:wrap;align-content:start}
 nav button{pointer-events:auto}
 nav div,small{background:#0b101cec;padding:11px 15px;border:1px solid #675941;max-width:100%}
@@ -87,7 +95,6 @@ small{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);white-sp
 @media(max-width:650px){
   #lobby section{padding:16px}
   .columns{grid-template-columns:1fr;gap:18px;padding-top:12px}
-  #lobby .gem{margin-top:15px;width:20px;height:20px}
   h1{margin-bottom:12px}
   #list{height:155px}
   nav div{width:100%}

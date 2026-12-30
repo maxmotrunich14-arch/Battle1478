@@ -1,3 +1,5 @@
+import {drawBraziers} from '../../src/art/effects.js';
+import {gateBlock} from '../../src/art/stone.js';
 export const TAU = Math.PI * 2;
 export const worldScale=2;
 export const floorRadius=600;
@@ -110,7 +112,7 @@ export function buildArena(){
       const cut=2+random()*5;
       c.save();c.translate(x,y);
       path([[1,cut],[cut,1],[w-4,1],[w,5],[w,31],[w-5,35],[4,35],[1,31]],
-        pick(['#424f59','#44525c','#46545d','#414f5a','#485660']));
+        pick(['#394650','#3e4a54','#414e56','#384550','#414e55']));
       path([[2,cut],[cut,2],[w-5,2]],'#b0ccc51c',1.5);
       for(let k=0;k<12;k++)rect(random()*w,random()*34,2+Math.floor(random()*7),2,pick(['#b3c9cd0c','#15233016']));
       if(random()<.17)path([[w-4,1],[w-16,8],[w-15,13],[w-24,19]],'#29384299',1.4);
@@ -192,8 +194,7 @@ export function buildArena(){
       const x=side*76;
       rect(x-24,-512,48,117,'#121722');
       for(let j=0;j<5;j++){
-        rect(x-20,-510+j*22,40,19,pick(wall));
-        rect(x-20,-510+j*22,40,3,'#8c8c88');
+        gateBlock(j)(c,x-22,-510+j*22,44,23);
       }
       rect(x-26,-439,52,52,'#141924');
       rect(x-23,-438,46,46,'#817a72');
@@ -255,19 +256,5 @@ export function glow(c,x,y,r,color){
   c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
 }
 export function drawFires(c,t){
-  arena.fires.forEach(([x,y],i)=>{
-    c.save();c.translate(x,y);
-    c.globalCompositeOperation='lighter';
-    glow(c,0,0,87+6*Math.sin(6*t+i),'#fa6410a6');
-    glow(c,0,0,34,'#fe5800cb');
-    c.globalCompositeOperation='source-over';
-    for(let k=0;k<21;k++){
-      const p=(k*.37+t*1.45+i*.63)%1;
-      const s=10-8*p;
-      c.fillStyle=p<.38?'#ffdc52':p<.65?'#ff9127':'#f75718';
-      c.fillRect(Math.round(Math.sin(k*19+i+t*5)*(8-p*4)-s/2),Math.round(4-30*p),s,s);
-    }
-    c.fillStyle='#fff7ae';c.fillRect(-5,-6,10,12);c.fillRect(-2,-12,5,9);
-    c.restore();
-  });
+  drawBraziers(c,arena.fires,t,glow);
 }

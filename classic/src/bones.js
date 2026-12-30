@@ -32,6 +32,7 @@ const rib=makeSprite([
 ],ink);
 const chip=makeSprite([' ## ','#wb#','#bs#',' ## '],ink);
 const boneFragments=[bone,rib,chip];
+export {boneFragments,skull};
 const rand=(a,b)=>a+Math.random()*(b-a);
 
 function paint(c,p,t){

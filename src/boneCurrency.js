@@ -1,6 +1,16 @@
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+export const boneIconUrl=new URL('../art/currencies/bone.png',import.meta.url).href;
+const boneSprite=typeof Image==='undefined'?null:new Image();
+if(boneSprite)boneSprite.src=boneIconUrl;
 
 export function drawBone(c,x,y,angle,size){
+  if(boneSprite?.complete&&boneSprite.naturalWidth){
+    c.save();c.translate(x,y);c.rotate(angle);c.scale(size,size);
+    c.imageSmoothingEnabled=false;
+    c.drawImage(boneSprite,-8,-8,16,16);
+    c.restore();
+    return;
+  }
   c.save();c.translate(x,y);c.rotate(angle);c.scale(size,size);
   c.fillStyle='#392a30';
   c.fillRect(-6,-1.5,12,3);
@@ -58,7 +68,7 @@ export function createBoneCurrency(onPickup=()=>{}){
     addDrop(x,y,amount=1){
       let pile=null,gapBest=Infinity;
       for(const candidate of piles){
-        if(candidate.flight||candidate.fountain)continue;
+        if(candidate.flight||candidate.fountain||candidate.remains)continue;
         const gap=Math.hypot(candidate.x-x,candidate.y-y);
         if(gap<58&&gap<gapBest){pile=candidate;gapBest=gap}
       }

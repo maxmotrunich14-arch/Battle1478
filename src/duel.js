@@ -1,22 +1,23 @@
 import {arena} from './arena.js';
 import {clearRange} from './cover.js';
-import {finishRound,rounds} from './ffa.js';
+import {finishRound,rounds,rewardRound} from './ffa.js';
 import {playerHitbox} from './units/hitbox.js';
 import {attackStats} from './progression/model.js';
 import {items} from './weapons/catalog.js';
 import {createProjectileRuntime} from './weapons/projectileRuntime.js';
 import {weaponHit} from './progression/specialties.js';
+import {hasTalent,drawFactor,bowDamageBonus,extraPierce,outgoingMultiplier,echoMultiplier,incomingMultiplier,afterHit} from './darkTalents.js';
 
 export const minimumDraw=items.bow.attack.projectile.minCharge;
 export const bowRange=charge=>items.bow.reach*Math.max(minimumDraw,Math.min(1,charge));
-export const drawMs=p=>attackStats(items.bow,p).duration*1000;
+export const drawMs=p=>attackStats(items.bow,p).duration*1000*drawFactor(p);
 export const drawCharge=(p,start,now)=>start==null?0:Math.max(0,Math.min(1,(now-start)/drawMs(p)));
 export const spawnRadius=600;
 const spawns=[[-spawnRadius,0,0],[spawnRadius,0,Math.PI],[0,-spawnRadius,Math.PI/2],[0,spawnRadius,-Math.PI/2]];
 
 export function spawn(id,name){
   const [x,y,aim]=spawns[id];
-  return {id,name,x,y,aim,bones:0,dealt:0,radius:30,facing:x>0?-1:1,hp:20,maxHp:20,
+  return {id,name,x,y,aim,bones:0,dealt:0,xp:0,level:0,branch:null,talents:[],radius:30,facing:x>0?-1:1,hp:20,maxHp:20,
     speed:186,damageBonus:0,armor:0,crit:0,fury:0,pierce:0,dodgeBonus:0,
     haste:0,ack:0,dodge:null,dodgeCooldown:0,skills:new Map(),traits:{},
     skillFlashes:[],burning:new Map(),spirits:[],guards:[],still:0,shieldTime:0};
@@ -32,10 +33,12 @@ export function fire(room,p,angle,now,random=Math.random){
   const runtime=createProjectileRuntime(p,random);
   runtime.charge(charge*bow.duration,bow,angle,true);
   runtime.charge(0,bow,angle,false);
-  const {damage,speed,angle:direction}=runtime.takeProjectile();
+  const {damage,speed,angle:rolled}=runtime.takeProjectile();
+  const direction=hasTalent(p,'sight')?angle:rolled;
   const left=clearRange(p,direction,bowRange(charge));
   p.nextShot=now+(runtime.sad?2000:0);
-  room.arrows.push({owner:p.id,x:p.x,y:p.y,angle:direction,charge,damage,speed,left,pierce:1,hit:[]});
+  room.arrows.push({owner:p.id,x:p.x,y:p.y,angle:direction,charge,damage:damage+bowDamageBonus(p),speed,left,
+    pierce:1+extraPierce(p),hit:[]});
   return true;
 }
 
@@ -60,11 +63,21 @@ export function reviveCopy(p,now){
 
 export function damage(room,p,amount,attacker,now){
   if(room.result||p.hp<=0||p.dodge)return false;
+  // «Щит тьмы» полностью поглощает один удар.
+  if(p.wardUntil>now){p.wardUntil=0;return true}
   const before=p.hp;
   const guard=p.still>=.6?Math.min(75,p.traits?.guard||0):0;
-  p.hp=Math.max(0,p.hp-Math.max(1,Math.round(amount*(1-(p.armor||0)/100)*
+  let output=amount;
+  if(attacker&&attacker!==p)output*=outgoingMultiplier(attacker,p,now)*echoMultiplier(attacker);
+  output*=incomingMultiplier(p);
+  p.hp=Math.max(0,p.hp-Math.max(1,Math.round(output*(1-(p.armor||0)/100)*
     (1-guard/100)*(p.shieldTime>0?.5:1))));
   p.hurtFlash=.24;
+  if(p.hp>0&&attacker&&attacker!==p)afterHit(attacker,p,now);
+  if(p.skeleton){
+    if(!p.hp)room.loot.piles.push({x:p.x,y:p.y+20,amount:1,remains:true,born:now,ready:now+650});
+    return p.hp>0;
+  }
   if(p.copy){
     if(!p.hp){
       p.reviveAt=now+2200;
@@ -84,6 +97,7 @@ export function damage(room,p,amount,attacker,now){
     room.result={winner:attacker.id,loser:p.id,text:`${attacker.name} побеждает!`,until:now+4000};
     attacker.wins=(attacker.wins||0)+1;
     room.result.final=room.round>=rounds;
+    rewardRound(room);
     room.result.scores=Array.from(room.members??[],({player})=>({name:player.name,wins:player.wins||0}));
     attacker.progress?.kill();
     room.arrows=[];
@@ -131,7 +145,7 @@ export function stepArrows(room,players,dt,now){
         room.impactId=(room.impactId??0)+1;
         (room.impacts??=[]).push({x:a.x+dx*hit.t,y:a.y+dy*hit.t,
           footX:target.x,footY:target.y+28,angle:a.angle,seed:room.impactId,
-          targetId:target.id,damage:hp-target.hp,lethal:target.hp===0});
+          targetId:target.id,bone:target.skeleton,damage:hp-target.hp,lethal:target.hp===0});
       }
       if(room.result)return;
       if(--a.pierce<=0)break;

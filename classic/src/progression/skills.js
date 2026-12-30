@@ -1,3 +1,4 @@
+import {drawSpell} from '../../../src/art/effects.js';
 import {resetSpecialties,updateSpecialties,updateFire} from './specialties.js';
 // The value of an automatic talent is its damage (or health restored).
 export const skills={
@@ -144,10 +145,6 @@ export function drawSkills(c,hero){
     c.strokeStyle=skills.bastion[1];c.lineWidth=3;
     c.beginPath();c.arc(hero.x,hero.y,54,0,2*Math.PI);c.stroke();
   }
-  for(const {a,b,radius,color,life} of hero.skillFlashes){
-    c.strokeStyle=color;c.globalAlpha=life/.32;c.lineWidth=3;
-    c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();
-    c.beginPath();c.arc(b.x,b.y,(radius||25)*(1-life*2),0,2*Math.PI);c.stroke();
-  }
+  for(const flash of hero.skillFlashes)drawSpell(c,flash);
   c.restore();
 }

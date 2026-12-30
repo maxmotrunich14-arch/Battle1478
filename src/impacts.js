@@ -1,5 +1,6 @@
+import {ink} from './art/pixels.js';
 const lifetime=22000;
-const wet=['#310d1a','#600c21','#92102a','#be1730','#e22b39','#ff7565'];
+const wet=['#301822','#55192a','#782135','#932c39','#b44846','#d87b61'];
 const dry=['#260e19','#430e1b','#651023','#801426','#991a29','#ad2934'];
 
 function burst(hit,start){
@@ -122,7 +123,7 @@ export function createImpacts(){
   const active=[];
   return {
     add(hit,now){
-      active.push(burst(hit,now));
+      active.push(hit.bone?{...hit,start:now}:burst(hit,now));
       if(active.length>64)active.shift();
     },
     ground(c,now){
@@ -131,7 +132,7 @@ export function createImpacts(){
       c.imageSmoothingEnabled=false;
       for(const b of active){
         const age=now-b.start;
-        if(age<150)continue;
+        if(age<150||b.bone)continue;
         paintStain(b,age);
         c.globalAlpha=Math.min(1,(lifetime-age)/4500);
         c.drawImage(b.canvas,Math.round(b.footX)-192,Math.round(b.footY)-144,384,288);
@@ -142,7 +143,14 @@ export function createImpacts(){
       c.save();
       for(const b of active){
         const age=Math.max(0,now-b.start);
-        if(age<750)spray(c,b,age);
+        if(b.bone){
+          if(age>380)continue;
+          const t=age/380;
+          for(let i=0;i<12;i++){
+            const a=b.angle+Math.sin(i*17)*1.6,r=(22+i*4)*t;
+            dot(c,b.x+Math.cos(a)*r,b.y+Math.sin(a)*r-110*t*(1-t),2*(1-t),i%2?ink.b:ink.w);
+          }
+        }else if(age<750)spray(c,b,age);
       }
       c.restore();
     }

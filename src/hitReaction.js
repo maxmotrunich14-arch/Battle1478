@@ -43,13 +43,16 @@ export function drawReaction(c,p,now,draw){
 export function drawHealth(c,p,now,local){
   const hit=p.reaction,age=hit?now-hit.start:Infinity;
   const width=64*p.hp/p.maxHp;
-  c.fillStyle='#160f19';c.fillRect(-34,3,68,9);
+  c.fillStyle='#141722';c.fillRect(-34,3,68,9);
   if(age<520&&hit.before>p.hp){
     c.fillStyle='#ffdd94';
     c.fillRect(-32,5,width+64*(hit.before-p.hp)/p.maxHp*(1-out((age-140)/380)),5);
   }
-  c.fillStyle=age<75?'#fff9d7':local?'#74edab':'#ff505a';
+  c.fillStyle=age<75?'#fff9d7':local?'#83bca1':'#c04d51';
   c.fillRect(-32,5,width,5);
+  c.fillStyle='#ffebbf55';c.fillRect(-32,5,width,1);
+  c.fillStyle='#14172280';
+  for(let x=-16;x<32;x+=16)c.fillRect(x,5,1,5);
 }
 
 // Small hand-pixelled numerals stay legible on both light and dark arena tiles.

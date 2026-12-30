@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кровавая арена · Проверка графики</title>
+<style>
+ body{background:#141a23;color:#f1e3c5;margin:24px auto;padding:0 16px;max-width:960px;font:16px system-ui}
+ h1{font:700 26px Georgia}
+ canvas{width:100%;image-rendering:pixelated;border:1px solid #675849}
+ input{width:min(400px,60%);vertical-align:middle;accent-color:#c49a66}
+</style>
+<h1>Проверка графики</h1>
+<p>Натяжение, полёт, кладка, добыча и эффекты. Красная риска отмечает точку попадания.</p>
+<canvas width="960" height="438" aria-label="Образцы игровой графики"></canvas>
+<p><label>Кадр <input type="range" min="0" max="180" value="94"></label></p>
+<script type="module">
+import {drawArchery,drawBow} from '../src/weapons/visuals/bow.js';
+import {drawArrow} from '../src/weapons/visuals/arrow.js';
+import {drawSanctum,drawFountain,drawDrop,drawPickup} from '../src/fountain.js';
+import {drawWalls} from '../src/cover.js';
+import {drawSpell} from '../src/art/effects.js';
+import {ink,healingFlask} from '../src/art/pixels.js';
+const c=document.querySelector('canvas').getContext('2d');
+const slider=document.querySelector('input');
+function render(){
+  const time=slider.valueAsNumber/60;
+  c.fillStyle='#394650';c.fillRect(0,0,960,438);
+  c.fillStyle=ink.d;c.fillRect(0,0,960,140);
+  for(const [i,color] of Object.values(ink).entries()){
+    c.fillStyle=color;c.fillRect(18+i*30,12,28,14);
+  }
+  for(const [i,p] of [null,0,.5,1].entries()){
+    c.save();c.translate(35+i*125,84);drawBow(c,{id:'bow'},p);c.restore();
+  }
+  c.save();c.translate(539,84);drawArchery(c,40,2,82,true);c.restore();
+  for(const [i,angle] of [0,Math.PI/4,Math.PI,2.4].entries()){
+    c.save();c.translate([680,751,774,869][i],78);c.rotate(angle);
+    drawArrow(c,{x:-22,y:8,angle:0});
+    c.fillStyle=ink.v;c.fillRect(0,-12,2,24);c.restore();
+  }
+  c.save();c.beginPath();c.rect(0,140,300,298);c.clip();c.translate(955,70);drawWalls(c);c.restore();
+  c.save();c.translate(490,291);c.scale(.64,.64);
+  drawSanctum(c,time);drawFountain(c,time);
+  drawDrop(c,{x:96,y:130},time,time);
+  c.restore();
+  const heap={x:754,y:250,remains:true,amount:1};
+  if(time<1.8)drawDrop(c,heap,time,time);
+  else drawPickup(c,heap,{x:862,y:203},time-1.8,1);
+  healingFlask(c,727,338);
+  drawSpell(c,{a:{x:790,y:362},b:{x:878,y:362},color:ink.u,life:.32*(1-time%1),radius:56});
+}
+slider.oninput=render;render();
+</script>
+</html>

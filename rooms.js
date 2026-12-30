@@ -3,12 +3,23 @@ import {WebSocketServer,WebSocket} from 'ws';
 import {advance} from './src/networkMovement.js';
 import {initLoot,dropBone,collect,heal,rainBones} from './src/roomLoot.js';
 import {spawnRadius} from './src/duel.js';
+import {trainingSkeleton,stepSkeleton,skeletonState} from './src/trainingSkeleton.js';
 import {beginDraw,fire,spawn,stepArrows,damage,drawCharge,spawnCopy,reviveCopy} from './src/duel.js';
 import {createShooter} from './src/shooter.js';
 import {weapons} from './src/units/catalog.js';
 import {dodgeRules} from './src/mobility.js';
 import {updateSkills} from './src/progression/skills.js';
-import {finishRound,improve,preparation} from './src/ffa.js';
+import {finishRound,rewardRound,rounds,preparation} from './src/ffa.js';
+import {learn,hasTalent,effectOf,schools,summon,revealNearby,stepBows,shadowStrike,volley,orb,ward,nova} from './src/darkTalents.js';
+import {stepTrainingBot} from './src/trainingBot.js';
+import {heroSchools,heroSubclasses} from './src/heroTree.js';
+
+function combatants(room){
+  const list=Array.from(room.members,w=>w.player);
+  if(room.copy)list.push(room.copy);
+  if(room.skeleton?.hp)list.push(room.skeleton);
+  return list;
+}
 
 const capacity=4,step=1/30;
 export function resetRound(room,now){
@@ -18,19 +29,24 @@ export function resetRound(room,now){
   room.nextDrop=room.start+900;
   room.copy=null;
   room.arrows=[];
+  room.bows=[];room.clouds=[];room.novas=[];
   room.result=null;
   if(room.ffa&&room.round===1)room.roster=Array.from(room.members,w=>w.player);
   for(const ws of room.members){
     const p=ws.player;
     p.healed=false;
-    p.choice=null;
+    Object.assign(p,{hiddenUntil:0,squadReady:0,vx:0,vy:0,wardUntil:0,wardReady:0,volleyReady:0,orbReady:0,
+      novaReady:0,shadowReady:0,leechReady:0,echoCount:0,hexUntil:0});
     let {x,y,aim}=spawn(room.members.size===1?0:p.id,p.name);
     if(room.ffa&&room.capacity===3){
       aim=p.id*2*Math.PI/3;
       x=-spawnRadius*Math.cos(aim);
       y=-spawnRadius*Math.sin(aim);
     }
-    if(room.solo)room.copy={...spawnCopy(x,y),x:-x};
+    if(room.solo){
+      room.copy={...spawnCopy(x,y),x:-350,y:-350};
+      room.skeleton=trainingSkeleton(x,y);
+    }
     for(const skill of p.skills.values())skill.wait=0;
     ws.archers=[];
     Object.assign(p,{x,y,aim,radius:30,facing:x>0?-1:1,hp:p.maxHp,ack:0,dodge:null,
@@ -138,16 +154,72 @@ export function attachRooms(server,prepMs=preparation){
       if(!m||typeof m!=='object')return;
       if(m.type==='leave')return leave(ws);
       if(ws.room){
-        if(m.type==='talents'||m.type==='learn'){
-          send(ws,{type:'talents',data:{points:0,untilPoint:0,branches:[]},error:'В PvP нет прокачки.'});
+        if(m.type==='talents'){
+          send(ws,{type:'talents',data:{points:ws.player.xp,branches:schools}});
           return;
         }
         if(!ws.room.round||ws.room.result||!ws.player.hp||m.round!==ws.room.round)return;
+        if(m.type==='subclass'){
+          if(!heroSchools.includes(m.branch)||heroSubclasses[m.branch]!==m.subclass||
+             !learn(ws.player,m.branch,null)){
+            send(ws,{type:'talents',error:'Подкласс недоступен.'});
+          }else ws.player.subclass=m.subclass;
+          return;
+        }
+        if(m.type==='learn'){
+          if(!ws.player.subclass||ws.player.branch!==m.branch||!m.id||!learn(ws.player,m.branch,m.id))
+            send(ws,{type:'talents',error:'Талант недоступен.'});
+          return;
+        }
         if(now<ws.room.start){
-          if(m.type==='improve')improve(ws.room,ws.player,m.key,now);
           if(ws.room.solo&&m.type==='ready'){
             ws.room.start=now;
             ws.room.nextDrop=now+900;
+          }
+          return;
+        }
+        if(m.type==='finish-training'&&ws.room.solo&&!ws.room.skeleton?.hp){
+          ws.room.result={winner:ws.player.id,text:'Скелет побеждён.',final:ws.room.round>=rounds,until:now+4000};
+          rewardRound(ws.room);
+          return;
+        }
+        if(m.type==='squad'){
+          if(!summon(ws.room,ws.player,combatants(ws.room),now))send(ws,{type:'notice',text:'Нет доступной цели или места для трёх луков.'});
+          return;
+        }
+        const veil=effectOf(ws.player,'veil');
+        if(m.type==='veil'&&veil&&now>=ws.rollReady){
+          ws.pendingDraw=ws.player.drawStarted=null;
+          ws.rollReady=now+veil.cooldown;
+          ws.player.hiddenUntil=now+veil.duration;
+          ws.room.clouds.push({x:ws.player.x,y:ws.player.y,start:now});
+          revealNearby(ws.player,combatants(ws.room),now);
+          return;
+        }
+        if(m.type==='ward'){
+          ward(ws.player,now);
+          return;
+        }
+        if(m.type==='volley'&&Number.isFinite(m.angle)){
+          volley(ws.room,ws.player,m.angle,now);
+          return;
+        }
+        if(m.type==='orb'&&Number.isFinite(m.angle)){
+          orb(ws.room,ws.player,m.angle,now);
+          return;
+        }
+        if(m.type==='nova'){
+          const cast=nova(ws.room,ws.player,combatants(ws.room),now);
+          for(const target of cast?.victims??[]){
+            const hp=target.hp;
+            damage(ws.room,target,cast.damage,ws.player,now);
+            if(target.hp<hp){
+              ws.room.impactId=(ws.room.impactId??0)+1;
+              (ws.room.impacts??=[]).push({x:target.x,y:target.y-10,footX:target.x,footY:target.y+28,
+                angle:Math.atan2(target.y-ws.player.y,target.x-ws.player.x),seed:ws.room.impactId,
+                targetId:target.id,bone:target.skeleton,damage:hp-target.hp,lethal:target.hp===0});
+            }
+            if(ws.room.result)break;
           }
           return;
         }
@@ -171,7 +243,7 @@ export function attachRooms(server,prepMs=preparation){
             if(!cmd||cmd.seq!==ws.player.ack+1||!Number.isFinite(cmd.x)||
               !Number.isFinite(cmd.y)||!Number.isFinite(cmd.ms)||cmd.ms<=0)return;
             const ms=Math.min(100,cmd.ms,ws.credit);
-            const roll=cmd.roll===true&&now>=ws.rollReady&&!ws.player.dodge&&
+            const roll=!hasTalent(ws.player,'veil')&&cmd.roll===true&&now>=ws.rollReady&&!ws.player.dodge&&
               Math.hypot(cmd.x,cmd.y)>=.05&&ms>0;
             if(roll){
               ws.pendingDraw=null;
@@ -182,6 +254,7 @@ export function attachRooms(server,prepMs=preparation){
             }
             const oldX=ws.player.x,oldY=ws.player.y;
             advance(ws.player,cmd.x,cmd.y,ms,roll);
+            if(ws.player.hiddenUntil)revealNearby(ws.player,combatants(ws.room),now);
             ws.player.vx=ms?(ws.player.x-oldX)/(ms/1000):0;
             ws.player.vy=ms?(ws.player.y-oldY)/(ms/1000):0;
             ws.credit-=ms;
@@ -199,7 +272,7 @@ export function attachRooms(server,prepMs=preparation){
         if(rooms.size>=100)return error('Сервер заполнен');
         let code;
         do{code=randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code));
-        room={code,title:clean(m.title,28)||`Арена: ${name}`,members:new Set(),round:0,arrows:[],arrowId:0};
+        room={code,title:clean(m.title,28)||`Арена: ${name}`,members:new Set(),round:0,arrows:[],arrowId:0,bows:[],clouds:[]};
         initLoot(room);
         room.solo=m.solo===true;
         room.ffa=!room.solo&&m.ffa===true;
@@ -213,6 +286,7 @@ export function attachRooms(server,prepMs=preparation){
       let id=0;
       while([...room.members].some(w=>w.player.id===id))id++;
       ws.player=spawn(id,name);
+      if(room.solo)ws.player.xp=3;
       ws.player.showHealth=()=>{};
       ws.player.summonTime=0;
       ws.archers=[];
@@ -247,9 +321,17 @@ export function attachRooms(server,prepMs=preparation){
       if(fighting){
         rainBones(room,now);
         collect(room,players,now);
-        if(room.copy)reviveCopy(room.copy,now);
+        if(room.copy){
+          reviveCopy(room.copy,now);
+          stepTrainingBot(room.copy,step);
+        }
       }
-      const targetsInRoom=room.copy?[...players,room.copy]:players;
+      const targetsInRoom=combatants(room);
+      for(const p of players)revealNearby(p,targetsInRoom,now);
+      room.clouds=room.clouds.filter(v=>now-v.start<900);
+      room.novas=(room.novas??[]).filter(v=>now-v.start<650);
+      if(fighting)stepBows(room,targetsInRoom,now);
+      if(fighting)for(const p of players)shadowStrike(room,p,targetsInRoom,now);
       if(fighting)stepArrows(room,targetsInRoom,step,now);
       for(const p of players){
         p.drawCharge=drawCharge(p,p.drawStarted,now);
@@ -258,7 +340,7 @@ export function attachRooms(server,prepMs=preparation){
       if(fighting){
         for(const ws of room.members){
           if(!ws.player.hp||!room.round)continue;
-          const p=ws.player,targets=targetsInRoom.filter(other=>other!==p&&other.hp>0);
+          const p=ws.player,targets=targetsInRoom.filter(other=>other!==p&&other.hp>0&&!other.hiddenUntil);
           for(const target of targets)target.hit=amount=>damage(room,target,amount,p,now);
           updateSkills(p,targets,step);
           if(room.result)break;
@@ -266,12 +348,26 @@ export function attachRooms(server,prepMs=preparation){
         }
       }
       const result=room.result?{...room.result,seconds:room.result.final?0:Math.ceil((room.result.until-now)/1000)}:null;
-      const statePlayers=players.map(serialisePlayer);
+      const waitsFor=p=>{
+        const left=until=>until>now?Math.ceil((until-now)/1000):0;
+        return {squad:left(p.squadReady),ward:left(p.wardReady),volley:left(p.volleyReady),
+          orb:left(p.orbReady),nova:left(p.novaReady),shadow:left(p.shadowReady)};
+      };
+      const statePlayers=players.map(p=>{
+        const waits=waitsFor(p);
+        return {...serialisePlayer(p),invisible:p.hiddenUntil>now,squadWait:waits.squad,waits,
+          hexed:p.hexUntil>now,warded:p.wardUntil>now};
+      });
       const copy=room.copy&&serialisePlayer(room.copy);
-      const piles=room.loot.piles.map(({x,y,amount,born})=>({x,y,amount,age:born==null?undefined:now-born}));
+      const piles=room.loot.piles.map(({x,y,amount,born,remains})=>({x,y,amount,remains,age:born==null?undefined:now-born}));
       for(const arrow of room.arrows)arrow.id??=++room.arrowId;
-      for(const ws of room.members)send(ws,{type:'state',players:statePlayers,round:room.round,
-        arrows:room.arrows,result,copy:copy??null,piles,prep,impacts:room.impacts});
+      const clouds=room.clouds.map(({x,y,start})=>({x,y,age:now-start}));
+      const novas=(room.novas??[]).map(({x,y,start})=>({x,y,age:now-start}));
+      for(const ws of room.members)send(ws,{type:'state',players:statePlayers.map(p=>
+        p.invisible&&p.id!==ws.player.id?{id:p.id,name:p.name,hp:p.hp,concealed:true}:p),
+        round:room.round,bows:room.result?[]:room.bows,clouds,novas,
+        arrows:room.arrows,result,copy:copy??null,skeleton:skeletonState(room.skeleton),piles,prep,impacts:room.impacts,pickups:room.pickups});
+      room.pickups=undefined;
       room.impacts=undefined;
     }
   },1000*step);

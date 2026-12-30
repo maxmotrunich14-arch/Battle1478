@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,spawnCopy,reviveCopy,stepArrows} from '../src/duel.js';
-import {initLoot,dropBone,collect,heal,rainBones} from '../src/roomLoot.js';
+import {initLoot,dropBone,collect,heal,rainBones,fountainPoints,fountainBoneSpacing} from '../src/roomLoot.js';
 
 test('Centre releases three staggered bones that cannot be collected in flight',()=>{
   const room={nextDrop:900},p=spawn(0,'A');
@@ -18,6 +18,23 @@ test('Centre releases three staggered bones that cannot be collected in flight',
   collect(room,[p],first.ready);
   assert.equal(p.bones,1);
   assert.equal(room.loot.piles.length,2);
+});
+
+test('Central fountain never launches bones onto an occupied landing spot',()=>{
+  const room={nextDrop:900};
+  initLoot(room);
+  for(const now of [900,8900,16900]){
+    rainBones(room,now);
+    for(let i=0;i<room.loot.piles.length;i++){
+      const p=room.loot.piles[i];
+      assert.ok(Math.abs(Math.hypot(p.x,p.y)-125)<1e-6);
+      for(const q of room.loot.piles.slice(i+1))
+        assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>=fountainBoneSpacing);
+    }
+  }
+  const occupied={x:125,y:0};
+  const fresh=fountainPoints([occupied],()=>0);
+  assert.ok(fresh.every(p=>Math.hypot(p.x-occupied.x,p.y-occupied.y)>=fountainBoneSpacing));
 });
 
 test('Dropped bones transfer once and healing costs three bones once per round',()=>{

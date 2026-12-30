@@ -1,10 +1,16 @@
 import './style.css';
 import './online.css';
-import {drawPile} from './boneCurrency.js';
+import './art/banner.js';
+import {boneIconUrl} from './boneCurrency.js';
+import {drawSkeleton,infantry} from '../classic/src/enemies.js';
 import {drawReaction,drawDamage,drawHealth} from './hitReaction.js';
 import {items} from './weapons/catalog.js';
-import {sketch} from './itemArt.js';
+import {ink,iconURL,healingFlask} from './art/pixels.js';
+import {createPaths} from './paths.js';
 import {createUpgradeWheel} from './upgrades.js';
+import {heroSubclasses,heroSchools} from './heroTree.js';
+import {canLearn} from './darkTalents.js';
+import {intercept,bowSpeed,veilCooldown,hasTalent,learnable,talentById,allTalents,talents as darkTalents} from './darkTalents.js';
 import {buildArena,drawGates,drawFires,worldScale} from './arena.js';
 import {drawPlayer,player} from './player.js';
 import {storage} from './settings.js';
@@ -16,14 +22,14 @@ import {syncArrows,arrowTip} from './arrowMotion.js';
 import {createImpacts} from './impacts.js';
 import {drawCharge,minimumDraw,bowRange} from './duel.js';
 import {drawWalls,clearRange} from './cover.js';
-import {rounds,upgrades} from './ffa.js';
-import {drawSanctum,drawDrop} from './fountain.js';
+import {rounds,roundRewardText} from './ffa.js';
+import {drawSanctum,drawFountain,drawDrop,drawPickup,drawHeap} from './fountain.js';
 import {dodgeRules} from './mobility.js';
 import {sfx} from './audio.js';
-import {drawSkills} from './progression/skills.js';
+import {drawSkills,skills} from './progression/skills.js';
 
 const $=id=>document.getElementById(id);
-const canvas=$('field'),c=canvas.getContext('2d'),map=buildArena();
+const canvas=$('field'),c=canvas.getContext('2d'),map=buildArena(true);
 const keys=new Set(),actors=new Map(),colors=['#ffcf79','#84eaff','#a6ff9c','#ff9ac7'];
 const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight']);
 let movementTime=performance.now();
@@ -32,41 +38,89 @@ let ws,room,stick,sequence=0,lastSent=0,previous=0;
 let aim=0,aimTouch=null,rollRequested=false,rollReady=0,shotReady=0,lastAim=0,sentAim=0;
 let drawLocalStart=0,mouseDraw=false,spaceDraw=false;
 const playable=()=>room?.round&&!room.prep&&!room.result&&player.hp>0;
-for(const {name,key,detail} of upgrades){
-  const button=document.createElement('button');
-  button.innerHTML=`${name}<em>${detail}</em>`;
-  button.value=key;
-  button.onclick=()=>send({type:'improve',round:room.round,key});
-  $('choices').append(button);
-}
 $('ready').onclick=()=>send({type:'ready',round:room.round});
-const wheel=createUpgradeWheel($('upgrades'));
+let hero,pendingSubclass;
+const paths=createPaths($('paths'),(branch,id)=>send({type:'learn',branch,id,round:room.round}),()=>wheel.resume());
+const schoolOf=id=>heroSchools.find(s=>s===id||heroSubclasses[s]===id);
+const unlocked=id=>!!schoolOf(id)&&(!hero.branch||hero.branch===schoolOf(id));
+const wheel=createUpgradeWheel($('upgrades'),{
+  get points(){return hero.xp},
+  unlocked,populated:()=>true,
+  studied:id=>id===hero.branch||id===hero.subclass,
+  availableCount:id=>unlocked(id)?allTalents.filter(t=>canLearn(hero,schoolOf(id),t.id)).length:0,
+  requirement:id=>!schoolOf(id)?'Пока закрыто':!unlocked(id)?'Класс уже выбран':
+    !hero.branch&&!heroSchools.includes(id)?'Выбор до конца матча':''
+},{
+  onSubclass(branch,subclass){
+    if(pendingSubclass||!unlocked(subclass))return;
+    if(hero.subclass){wheel.toggle();paths.show();return}
+    pendingSubclass=subclass;
+    send({type:'subclass',branch,subclass,round:room.round});
+  }
+});
+$('finish-training').onclick=()=>send({type:'finish-training',round:room.round});
+$('summon').onclick=()=>{
+  if(!playable())return;
+  if(hasTalent(player,'squad'))send({type:'squad',round:room.round});
+  else if(hasTalent(player,'ward'))send({type:'ward',round:room.round});
+};
+// Кнопки активных талантов: T — атакующий талант, V — «Тёмная нова».
+const castButton=document.createElement('button');
+castButton.id='cast';castButton.hidden=true;
+const ultimateButton=document.createElement('button');
+ultimateButton.id='ultimate';ultimateButton.hidden=true;
+$('roll').before(castButton,ultimateButton);
+castButton.onclick=()=>{
+  if(!playable())return;
+  if(hasTalent(player,'volley'))send({type:'volley',round:room.round,angle:aim});
+  else if(hasTalent(player,'orb'))send({type:'orb',round:room.round,angle:aim});
+};
+ultimateButton.onclick=()=>{if(playable()&&hasTalent(player,'nova'))send({type:'nova',round:room.round})};
+let noticeTimer;
+function notify(text){
+  $('notice').textContent=text;$('notice').hidden=false;clearTimeout(noticeTimer);
+  noticeTimer=setTimeout(()=>$('notice').hidden=true,2200);
+}
 const bag=$('inventory');
-$('bag-icon').innerHTML=sketch('bow');
-$('bag-weapon').textContent=`${items.bow.name} · экипирован`;
-$('bag-stats').textContent=`Урон ${items.bow.damage.join('–')} · натяжение ${items.bow.duration} с · дальность ${bowRange(minimumDraw)}–${bowRange(1)} · одна цель`;
+const bowIcon=iconURL(ctx=>{
+  ctx.translate(32,32);ctx.rotate(-Math.PI/4);ctx.scale(.77,.77);
+  ctx.translate(-19,0);drawBow(ctx,items.bow,null);
+});
+$('bag-icon').innerHTML=`<img alt="" src="${bowIcon}"><span>${items.bow.name}</span>`;
+$('bag-heal').querySelector('img').src=iconURL(ctx=>healingFlask(ctx,10,6));
+$('bones').querySelector('.bone-icon').src=boneIconUrl;
+$('bag-drop').querySelector('img').src=boneIconUrl;
+$('bag-icon').title=`Экипирован · Урон ${items.bow.damage.join('–')} · натяжение ${items.bow.duration} с · дальность ${bowRange(minimumDraw)}–${bowRange(1)}`;
+const slots=bag.querySelectorAll('.slot');
+slots.forEach((button,i)=>{
+  const angle=i*2*Math.PI/slots.length-Math.PI/2;
+  button.style.left=`${50+36*Math.cos(angle)}%`;
+  button.style.top=`${50+36*Math.sin(angle)}%`;
+});
+bag.onclick=e=>{if(e.target===bag)bag.close()};
+$('bag-icon').onclick=()=>bag.close();
 $('inventory-button').onclick=()=>{
   if(!room?.round||room.result)return;
   resetInput();
-  wheel.reset();
+  if(wheel.open)wheel.toggle();
+  if(paths.open)paths.close();
   bag.showModal();
 };
 $('bag-close').onclick=()=>bag.close();
-$('bag-drop').onclick=()=>$('bones').click();
-$('bag-heal').onclick=()=>$('heal').click();
+$('bag-drop').onclick=()=>{$('bones').click();bag.close()};
+$('bag-heal').onclick=()=>{$('heal').click();bag.close()};
 function refreshBag(hp,maxHp,bones,healed){
   $('bag-hp').textContent=`Здоровье: ${hp}/${maxHp}`;
   $('bag-count').textContent=`Кости: ${bones}`;
-  $('bag-hint').textContent=healed?'Лечение использовано':'Лечение доступно один раз за раунд';
+  $('bag-hint').textContent=healed?'Лечение использовано':'Лечение: 3 кости · раз за раунд';
   $('bag-drop').disabled=$('bones').disabled;
   $('bag-heal').disabled=$('heal').disabled;
-  const ctx=$('bag-pile').getContext('2d');
-  ctx.clearRect(0,0,72,72);
-  if(bones)drawPile(ctx,{x:36,y:36,amount:bones,angles:[-.6,.7,0,1,-1,.2],phase:0},0);
 }
 function closeTalents(){
+  pendingSubclass=null;
   bag.close();
   wheel.reset();
+  paths.reset();
 }
 function resetRound(){
   $('overview').setAttribute('aria-pressed','false');
@@ -143,6 +197,8 @@ function showList({list,capacity}){
   }));
 }
 function receive(m){
+  if(m.type==='talents'&&m.error)pendingSubclass=null;
+  if(m.type==='notice'||m.type==='talents'&&m.error)notify(m.text||m.error);
   if(m.type==='list')showList(m);
   if(m.type==='error')$('error').textContent=m.text;
   if(m.type==='left')menu();
@@ -163,6 +219,7 @@ function receive(m){
       room.round=m.round;
       room.arrows=new Map();
       room.effects=createImpacts();
+      room.pickups=[];
       aim=sentAim=m.players.find(p=>p.id===room.id).aim;
     }
     syncArrows(room.arrows,m.arrows,performance.now());
@@ -172,44 +229,78 @@ function receive(m){
       resetInput();
     }
     room.result=m.result;
-    room.piles=m.piles;
-    const {bones,hp,maxHp,healed,choice}=m.players.find(p=>p.id===room.id);
-    const prep=m.result?0:m.prep;
-    if(room.prep!==prep||room.choice!==choice){
-      room.prep=prep;room.choice=choice;
+    room.piles=m.piles;room.bows=m.bows;room.clouds=m.clouds;room.novas=m.novas??[];
+    const self=m.players.find(p=>p.id===room.id);
+    const {bones,hp,maxHp,healed,xp,level,squadWait}=self,talentList=self.talents??[];
+    const waits=self.waits??{};
+    const readyToLearn=xp>0&&learnable(self);
+    const changed=hero?.subclass!==self.subclass||hero?.xp!==xp;
+    hero=self;
+    paths.sync(self);
+    if(pendingSubclass&&self.subclass===pendingSubclass){
+      pendingSubclass=null;
+      sfx.unlockSound();
+      if(wheel.open){wheel.toggle();paths.show(true)}
+    }else if(changed)wheel.refresh();
+    $('finish-training').hidden=!room.solo||!!m.skeleton||!!m.result||!!m.prep;
+    const rTalent=hasTalent(self,'squad')?'squad':hasTalent(self,'ward')?'ward':null;
+    const rWait=rTalent==='squad'?squadWait:waits[rTalent]||0;
+    $('summon').hidden=!rTalent||!!m.prep||!!m.result;
+    $('summon').disabled=!!rWait||!hp;
+    $('summon').textContent=rTalent==='squad'?(rWait?`Отряд · ${rWait} с`:'Мой отряд рядом · R'):
+      rTalent==='ward'?(rWait?`Щит тьмы · ${rWait} с`:'Щит тьмы · R'):'';
+    const castTalent=hasTalent(self,'volley')?'volley':hasTalent(self,'orb')?'orb':null;
+    const castWait=castTalent?waits[castTalent]||0:0;
+    castButton.hidden=!castTalent||!!m.prep||!!m.result;
+    castButton.disabled=!castTalent||!!castWait||!hp;
+    castButton.textContent=castTalent==='volley'?(castWait?`Залп теней · ${castWait} с`:'Залп теней · T'):
+      castTalent==='orb'?(castWait?`Шар тьмы · ${castWait} с`:'Шар тьмы · T'):'';
+    const ultTalent=hasTalent(self,'nova')?'nova':null;
+    const ultWait=ultTalent?waits.nova||0:0;
+    ultimateButton.hidden=!ultTalent||!!m.prep||!!m.result;
+    ultimateButton.disabled=!ultTalent||!!ultWait||!hp;
+    ultimateButton.textContent=ultTalent?(ultWait?`Тёмная нова · ${ultWait} с`:'Тёмная нова · V'):'';
+    const evade=hasTalent(self,'veil')?`И след пропал${self.dodgeCooldown>0?' · '+Math.ceil(self.dodgeCooldown)+' с':''}`:'Кувырок';
+    $('roll').textContent=$('evade-name').textContent=evade;
+    const prep=m.result?0:m.prep,talentKey=talentList.join(',');
+    if(room.prep!==prep||room.xp!==xp||room.talentKey!==talentKey){
+      room.prep=prep;room.xp=xp;room.talentKey=talentKey;
       $('prep').hidden=!prep;
       $('ready').hidden=!room.solo;
-      $('countdown').textContent=`${room.solo?'Тренировка':`Раунд ${m.round}/${rounds}`} · ${choice?'Навык усилен':'Усиль навык'} · ${prep} с`;
-      for(const b of $('choices').children){
-        b.disabled=!!choice;
-        b.classList.toggle('picked',b.value===choice);
-      }
+      $('countdown').textContent=`Раунд ${m.round}/${rounds} · ${prep} с · ${readyToLearn?'Выбери талант на E':'Подготовка'}`;
     }
     room.snapshot=performance.now();
+    for(const pickup of m.pickups??[]){
+      room.pickups.push({...pickup,start:room.snapshot});
+      if(pickup.id===room.id)sfx.bonePickup();
+    }
     if(!hp&&player.hp){closeTalents();resetInput()}
     $('heal').disabled=!hp||!!m.result||bones<3||hp>=maxHp||!!healed;
-    $('bones').textContent=`Кости: ${bones} · Бросить G`;
+    $('bones').querySelector('span').textContent=`Кости: ${bones} · Бросить G`;
     $('bones').disabled=!hp||!bones||!!m.result;
     refreshBag(hp,maxHp,bones,healed);
     $('result').hidden=!!m.round&&!m.result;
     if(!m.round){
-      $('result').textContent=`Ожидаем игроков ${m.players.length}/${room.ffa?room.capacity:2}\n${rounds} раундов`;
+      $('result').textContent=`Ожидаем игроков ${m.players.length}/${room.ffa?room.capacity:2}\n${rounds} раунда`;
     }else if(room.ffa&&m.result){
       const title=m.result.final?'Матч завершён':`Раунд ${m.round} завершён`;
       const rows=m.result.scores.map(s=>`${s.name}${s.id===room.id?' (вы)':''}  ·  ${s.dealt}`).join('\n');
       const next=m.result.final?'':'\nСледующий раунд через '+m.result.seconds+' с';
-      const text=`${title}\nСуммарный урон\n${rows}${next}`;
+      const text=`${title} · ${roundRewardText(m.round)}\nСуммарный урон\n${rows}${next}`;
       if($('result').textContent!==text)$('result').textContent=text;
     }else if(m.result){
       const title=m.result.loser===room.id?'Поражение':m.result.winner===room.id?'Победа!':'Раунд завершён';
       const scores=m.result.scores?.map(s=>`${s.name} · ${s.wins}`).join('\n')||'';
-      const text=m.result.final?`Матч завершён\n${scores?'Победы по раундам\n'+scores:m.result.text}`:
-        `${title}\n${m.result.text}\nСледующий раунд через ${m.result.seconds} с`;
+      const reward=roundRewardText(m.round);
+      const text=m.result.final?`Матч завершён${m.result.winner!=null?' · '+reward:''}\n${scores?'Победы по раундам\n'+scores:m.result.text}`:
+        `${title} · ${reward}\n${m.result.text}\nСледующий раунд через ${m.result.seconds} с`;
       if($('result').textContent!==text)$('result').textContent=text;
     }
     const size=room.ffa&&m.round?`FFA ${m.round}/${rounds} · в живых: ${m.players.filter(p=>p.hp).length}${hp?'':' · наблюдение'}`:m.round?`Раунд ${m.round}/${rounds}`:`${m.players.length}/${room.capacity}`;
     if($('size').textContent!==size)$('size').textContent=size;
-    const bodies=m.copy?[...m.players,m.copy]:m.players;
+    const bodies=m.players.filter(p=>!p.concealed);
+    if(m.copy)bodies.push(m.copy);
+    if(m.skeleton)bodies.push(m.skeleton);
     for(const id of actors.keys())if(!bodies.some(p=>p.id===id))actors.delete(id);
     for(const p of bodies){
       if(!actors.has(p.id)){
@@ -222,8 +313,13 @@ function receive(m){
         const hit=m.impacts?.find(h=>h.targetId===p.id);
         if(hit){
           actor.reaction={...hit,start:performance.now(),before:actor.hp};
-          if(actor!==player)sfx.dummyHit(p.x,p.y,player);
+          if(actor!==player){
+            if(p.skeleton)sfx.skeletonHit(p.x,p.y,player);
+            else sfx.dummyHit(p.x,p.y,player);
+          }
+          sfx.splat(p.x,p.y,player,p.hp<=0);
         }
+        if(actor.hp>0&&p.hp<=0&&p.skeleton)sfx.skeletonDies(p.x,p.y,player);
         if(actor===player)sfx.heroHurt();
       }
       if(!actor.hp&&p.hp){
@@ -231,6 +327,12 @@ function receive(m){
         actor.reborn=performance.now();
       }
       actor.hp=p.hp;
+      actor.branch=p.branch;actor.level=p.level;actor.talents=p.talents;actor.invisible=p.invisible;
+      actor.squadWait=p.squadWait;
+      actor.waits=p.waits||{};
+      actor.warded=p.warded===true;
+      actor.hexed=p.hexed===true;
+      if(p.skeleton)sfx.updateSkeleton(m.dt||1/30,actor,player);
       actor.maxHp=p.maxHp;
       actor.speed=p.speed||186;
       actor.damageBonus=p.damageBonus||0;
@@ -263,11 +365,12 @@ function receive(m){
     }
   }
 }
-$('talent-button').onclick=()=>{
-  if(!room?.round||room.result)return;
+function openTalentWheel(){
+  if(!room?.round||room.result||!hero?.hp)return;
   resetInput();
+  if(paths.open){paths.close();return}
   wheel.toggle();
-};
+}
 function connected(on){
   $('status').textContent=on?'● В сети':'Подключение…';
   $('status').classList.toggle('online',on);
@@ -361,7 +464,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(e.defaultPrevented)return;
-  if(room.prep&&e.code!=='Escape')return;
+  if(room.prep&&!['Escape','KeyE'].includes(e.code))return;
   if(e.code==='KeyQ'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
     e.preventDefault();
     if(bag.open)bag.close();
@@ -369,13 +472,16 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(bag.open)return;
-  if(e.code==='KeyG'&&!e.repeat&&!wheel.open)$('bones').click();
+  if(e.code==='KeyG'&&!e.repeat&&!wheel.open&&!paths.open)$('bones').click();
   if(e.code==='KeyE'&&!e.repeat){
     e.preventDefault();
-    $('talent-button').click();
+    openTalentWheel();
     return;
   }
-  if(wheel.open)return;
+  if(wheel.open||paths.open)return;
+  if(e.code==='KeyR'&&!e.repeat&&!$('summon').hidden)$('summon').click();
+  if(e.code==='KeyT'&&!e.repeat&&!castButton.hidden)castButton.click();
+  if(e.code==='KeyV'&&!e.repeat&&!ultimateButton.hidden)ultimateButton.click();
   if(e.code==='KeyM'&&!e.repeat)$('overview').click();
   if(e.code==='Escape')send({type:'leave'});
   if(e.code==='Space'){
@@ -422,6 +528,12 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
 const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
 function requestRoll(){
   if(playable()&&performance.now()>=rollReady){
+    if(hasTalent(player,'veil')){
+      cancelBowDraw();
+      rollReady=performance.now()+veilCooldown;
+      send({type:'veil',round:room.round});
+      return;
+    }
     rollRequested=true;
     cancelBowDraw();
   }
@@ -479,7 +591,7 @@ function flush(now){
   lastSent=now;
 }
 function input(now,dt){
-  const keyboard=keys.size>0&&!wheel.open&&!bag.open;
+  const keyboard=keys.size>0&&!wheel.open&&!paths.open&&!bag.open;
   let x=keyboard?pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'):(stick?.dx??0);
   let y=keyboard?pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp'):(stick?.dy??0);
   if(aim!==sentAim&&now-lastAim>=125){
@@ -521,14 +633,20 @@ function resize(){
 }
 resize();
 window.addEventListener('resize',resize);
-// Three empty slots above the local hero; future skill icons and cooldowns will live here.
 function drawSkillSlots(c){
-  for(const x of [-27,0,27]){
-    c.beginPath();c.arc(x,16,10.5,0,Math.PI*2);
-    c.fillStyle='#0b101ce6';c.fill();
-    c.lineWidth=2;c.strokeStyle='#c9a267';c.stroke();
-    c.beginPath();c.arc(x,16,7.6,0,Math.PI*2);
-    c.lineWidth=1;c.strokeStyle='#e6bf7566';c.stroke();
+  const learned=darkTalents.filter(t=>hasTalent(player,t.id));
+  for(const [i,x] of [-18,0,18].entries()){
+    const id=learned[i]?.id,cooldown=id==='veil'?12:id==='squad'?15:0;
+    const wait=id==='veil'?player.dodgeCooldown:id==='squad'?player.squadWait||0:0;
+    c.save();c.translate(x,12);c.rotate(Math.PI/4);
+    c.fillStyle=ink.k;c.fillRect(-6,-6,12,12);
+    c.fillStyle=id?ink.u:ink.l;c.fillRect(-4,-4,8,8);
+    c.fillStyle=ink.d;c.fillRect(-3,-3,6,6);
+    if(id){
+      c.fillStyle=ink.u;c.fillRect(-3,-3,6,6);
+      if(cooldown)c.fillStyle='#121922c9',c.fillRect(-3,-3,6,6*Math.min(1,wait/cooldown));
+    }
+    c.restore();
   }
 }
 function frame(now){
@@ -568,6 +686,7 @@ function frame(now){
   if(room){
     drawSanctum(c,now/1000);
     drawWalls(c);
+    drawFountain(c,now/1000);
     if(overview)for(const p of actors.values()){
       c.beginPath();c.arc(p.x,p.y,59+6*Math.sin(now/230),0,Math.PI*2);
       c.fillStyle=room.prep||p!==player?'#b91835b0':'#17865db0';c.fill();
@@ -579,21 +698,41 @@ function frame(now){
       drawDrop(c,pile,now/1000,(pile.age+now-room.snapshot)/1000);
       continue;
     }
-    drawPile(c,{...pile,angles:[-.6,.7,0,1,-1,.2],phase:pile.x},now/1000);
+    drawHeap(c,pile);
     c.fillStyle='#ffe8ae';c.font='bold 16px monospace';c.fillText('×'+pile.amount,pile.x+15,pile.y-10);
+  }
+  for(const cloud of room?.clouds??[]){
+    const t=Math.min(1,(cloud.age+now-room.snapshot)/900);
+    c.save();c.fillStyle='#fff';c.globalAlpha=(1-t)*.84;
+    for(let i=0;i<32;i++){
+      const a=i*2.4,r=(18+i%7*6)*(.5+1.3*t),s=12+(i%5)*4;
+      c.fillRect(cloud.x+r*Math.cos(a)-s/2,cloud.y+r*Math.sin(a)-s/2-t*30,s,s);
+    }
+    c.restore();
+  }
+  for(const bow of room?.bows??[]){
+    c.save();c.translate(bow.x,bow.y);c.rotate(bow.angle);
+    c.shadowColor='#a0ddc5';c.shadowBlur=7;
+    drawBow(c,items.bow,bow.charge);c.restore();
   }
   for(const p of [...actors.values()].sort((a,b)=>a.y-b.y)){
     const angle=p===player?aim:p.target.aim;
     if(!p.dodge)p.facing=Math.cos(angle)<0?-1:1;
     c.save();
-    const pose=drawReaction(c,p,now,drawPlayer);
-    if(!p.dodge&&p.hp){
+    if(p.invisible)c.globalAlpha=.35;
+    if(p.skeleton){
+      const u=p.target,time=now/1000;
+      drawSkeleton(c,{...p,type:infantry,pace:1,holding:u.holding,facing:u.facing,
+        lastStrike:time-.28+u.strike,lunge:u.charge==null?null:{charge:u.charge}},time);
+    }
+    const pose=p.skeleton?null:drawReaction(c,p,now,drawPlayer);
+    if(!p.skeleton&&!p.dodge&&p.hp){
       c.save();c.translate(p.x,p.y);
       if(p===player&&drawLocalStart){
         c.save();c.rotate(angle);
         const charge=drawCharge(p,drawLocalStart,now);
         const end=clearRange(p,angle,bowRange(charge));
-        c.strokeStyle=charge<minimumDraw?'#ff968988':'#ffdf98be';c.setLineDash([12,9]);
+        c.lineWidth=2;c.strokeStyle=charge<minimumDraw?'#d68070a6':'#f1dba8ac';c.setLineDash([8,10]);
         c.beginPath();c.moveTo(Math.min(50,end),0);c.lineTo(end,0);c.stroke();c.setLineDash([]);
         c.fillStyle=c.strokeStyle;c.fillRect(end-2,-6,3,12);
         c.restore();
@@ -603,19 +742,19 @@ function frame(now){
       const charge=p===player?(drawLocalStart?drawCharge(p,drawLocalStart,now):0):p.drawCharge;
       drawBow(c,{id:'bow'},charge>0?charge:null);
       c.restore();
-      if(charge)drawBowCharge(c,{x:p.x,y:p.y+15},charge,minimumDraw);
+      if(charge&&!overview)drawBowCharge(c,p,charge,minimumDraw,46);
     }
     c.restore();
     if(!p.hp||overview)continue;
     c.save();
-    c.translate(p.x,p.y-48-26/scale);
+    c.translate(p.x,p.y-48-(p===player?30:12)/scale);
     c.scale(1/scale,1/scale);
     if(p===player)drawSkillSlots(c);
     // Health bar sits above the nickname; the local skill slots sit below it, right above the hero.
     c.save();c.translate(0,-25);drawHealth(c,p,now,p===player);c.restore();
-    c.textAlign='center';c.font='bold 14px system-ui';
-    c.fillStyle=p.copy?'#ffd8a0':colors[p.id];c.strokeStyle='#080c15';c.lineWidth=4;
-    const label=p.target.name+(p===player?' · Вы':'');
+    c.textAlign='center';c.font='600 12px system-ui';
+    c.fillStyle=p.copy||p.skeleton?'#ffd8a0':colors[p.id];c.strokeStyle='#080c15';c.lineWidth=4;
+    const label=p.target.name+(p.invisible?' · Скрыт':p===player?' · Вы':'')+(p.level?` · ${p.level}`:'');
     c.strokeText(label,0,0);c.fillText(label,0,0);
     c.restore();
     // Talent effects and summoned allies are visible only to their owner.
@@ -627,6 +766,26 @@ function frame(now){
         angle:0,hp:1,maxHp:1},scale,now/1000);
       c.restore();
     }
+  }
+  if(hasTalent(player,'sight')&&playable()&&!overview){
+    const charge=drawLocalStart?Math.max(minimumDraw,drawCharge(player,drawLocalStart,now)):1;
+    for(const p of actors.values()){
+      if(p===player||!p.hp)continue;
+      const age=Math.max(0,Math.min(.1,(now-room.snapshot)/1000));
+      const {x:tx,y:ty,vx=0,vy=0}=p.target;
+      const point=intercept(player,{x:tx+vx*age,y:ty+vy*age,vx,vy},bowSpeed(charge));
+      if(!point)continue;
+      const x=point.x-player.x,y=point.y-player.y,d=Math.hypot(x,y);
+      const clear=clearRange(player,Math.atan2(y,x),bowRange(charge))>=d-.01;
+      c.save();c.beginPath();c.arc(point.x,point.y,13/scale,0,Math.PI*2);
+      if(!clear)c.setLineDash([5/scale,5/scale]);
+      c.strokeStyle='#101721aa';c.lineWidth=4/scale;c.stroke();
+      c.strokeStyle='#fff';c.lineWidth=2/scale;c.stroke();c.restore();
+    }
+  }
+  if(room?.pickups?.length){
+    room.pickups=room.pickups.filter(p=>now-p.start<1200);
+    for(const p of room.pickups)drawPickup(c,p,actors.get(p.id),(now-p.start)/1000,scale);
   }
   for(const a of room?.arrows?.values()??[]){
     const tip=arrowTip(a,now);
@@ -641,7 +800,7 @@ function frame(now){
     const k=Math.min((innerWidth/2-28)/Math.abs(x),(innerHeight/2-85)/Math.abs(y));
     if(k>=1)continue;
     c.save();c.translate(innerWidth/2+x*k,innerHeight/2+y*k);c.rotate(Math.atan2(y,x));
-    c.fillStyle=p.copy?'#ffd8a0':colors[p.id];c.beginPath();c.moveTo(11,0);c.lineTo(-8,-8);c.lineTo(-4,0);c.lineTo(-8,8);c.fill();
+    c.fillStyle=p.copy||p.skeleton?'#ffd8a0':colors[p.id];c.beginPath();c.moveTo(11,0);c.lineTo(-8,-8);c.lineTo(-4,0);c.lineTo(-8,8);c.fill();
     c.restore();
   }
   if(stick){

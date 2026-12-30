@@ -6,23 +6,23 @@ import {WebSocket} from 'ws';
 import {attachRooms,resetRound,roomOriginAllowed} from '../rooms.js';
 import {advance,reconcile} from '../src/networkMovement.js';
 import {spawn,beginDraw,fire,stepArrows,damage} from '../src/duel.js';
-import {finishRound,improve} from '../src/ffa.js';
+import {finishRound,rewardRound} from '../src/ffa.js';
 import {clearRange} from '../src/cover.js';
 
-test('Arena upgrades stack once per preparation and the sixth win ends play',()=>{
+test('Arena grants both players one point per completed round and ends after three',()=>{
   const a=spawn(0,'A'),b=spawn(1,'B');
   const room={round:0,members:new Set([{player:a},{player:b}])};
-  for(let i=1;i<=6;i++){
+  for(let i=1;i<=3;i++){
     resetRound(room,i*20000);
     assert.equal(room.start,i*20000+12000);
-    improve(room,b,'speed',room.start);
-    assert.equal(b.speed,186);
-    improve(room,a,'speed',room.start-1);
-    improve(room,a,'haste',room.start-1);
-    assert.equal(a.speed,186+14*i);
+    assert.equal(a.xp,[0,1,3][i-1]);
+    assert.equal(a.speed,186);
     assert.equal(a.haste,0);
     damage(room,b,20,a,room.start+500);
-    assert.equal(room.result.final,i===6);
+    assert.equal(room.result.final,i===3);
+    rewardRound(room);
+    const expected=[1,3,5][i-1];
+    assert.deepEqual([a.xp,b.xp],[expected,expected]);
     assert.equal(room.result.scores[0].wins,i);
   }
 });
@@ -109,11 +109,11 @@ test('Cover blocks walking, rolls and arrows, including a long simulation step',
   assert.equal(b.hp,20);
 });
 
-test('FFA: six rounds, one life each, no overkill and no match winner',()=>{
+test('FFA: three rounds, one life each, no overkill and no match winner',()=>{
   const players=[0,1,2,3].map(i=>spawn(i,`P${i}`));
   const room={ffa:true,round:0,members:new Set(players.map(player=>({player})))};
   const [a,b,c,d]=players;
-  for(let i=1;i<=6;i++){
+  for(let i=1;i<=3;i++){
     resetRound(room,i*10000);
     assert.deepEqual(players.map(p=>[p.x,p.y]),[[-600,0],[600,0],[0,-600],[0,600]]);
     assert.ok(players.every(p=>p.hp===20));
@@ -123,10 +123,11 @@ test('FFA: six rounds, one life each, no overkill and no match winner',()=>{
     damage(room,c,20,d,i*10000);
     assert.equal(room.result,null);
     damage(room,d,20,a,i*10000);
-    assert.equal(room.result.final,i===6);
+    assert.equal(room.result.final,i===3);
+    assert.ok(players.every(p=>p.xp===[1,3,5][i-1]));
     assert.equal(room.result.winner,undefined);
     assert.deepEqual(room.result.scores.map(s=>s.dealt),[40*i,0,0,20*i]);
-    assert.equal(room.result.until,i===6?null:i*10000+4000);
+    assert.equal(room.result.until,i===3?null:i*10000+4000);
   }
 });
 
@@ -203,9 +204,29 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   assert.equal(training.capacity,1);
   const solo=await wait(host,'state');
   assert.equal(solo.players.length,1);
-  assert.equal(solo.copy.x,-solo.players[0].x);
+  assert.equal(solo.players[0].xp,3);
+  assert.deepEqual(solo.players[0].talents,[]);
+  assert.deepEqual([solo.copy.x,solo.copy.y],[-350,-350]);
   assert.equal(solo.copy.hp,20);
   assert.equal(solo.mobs,undefined);
+  send(host,'ready',{round:solo.round});
+  const moving=await wait(host,'state',m=>m.copy&&m.copy.x!==solo.copy.x);
+  assert.deepEqual([moving.skeleton.x,moving.skeleton.y],[solo.skeleton.x,solo.skeleton.y]);
+  for(const command of [{type:'learn',id:'veil'},{type:'subclass',subclass:'darkArts'}]){
+    send(host,command.type,{round:solo.round,branch:'archer',...command});
+    assert.ok((await wait(host,'talents')).error);
+  }
+  send(host,'subclass',{round:solo.round,branch:'archer',subclass:'forest'});
+  const selected=await wait(host,'state',m=>m.players[0].subclass==='forest');
+  assert.equal(selected.players[0].xp,3);
+  send(host,'subclass',{round:solo.round,branch:'mage',subclass:'darkArts'});
+  assert.ok((await wait(host,'talents')).error);
+  const learnedState=wait(host,'state',m=>m.players[0]?.talents?.length===3);
+  for(const id of ['veil','squad','sight'])send(host,'learn',{round:solo.round,branch:'archer',id});
+  const learned=await learnedState;
+  assert.equal(learned.players[0].xp,0);
+  assert.equal(learned.players[0].level,1);
+  assert.deepEqual(learned.players[0].talents,['veil','squad','sight']);
   send(extra,'join',{code:training.code});
   assert.equal((await wait(extra,'error')).text,'Комната не найдена');
   send(host,'leave');
@@ -225,7 +246,7 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   send(host,'talents');
   const catalog=await wait(host,'talents');
   assert.equal(catalog.data.points,0);
-  assert.deepEqual(catalog.data.branches,[]);
+  assert.deepEqual(catalog.data.branches,['archer','mage']);
   assert.ok(initial.players.every(p=>p.hp===20&&p.maxHp===20));
   send(host,'learn',{round:initial.round,branch:'general',id:'skill1'});
   assert.ok((await wait(host,'talents')).error);
@@ -237,7 +258,7 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   send(host,'move',{round:initial.round,inputs:[{seq:1,x:1,y:0,ms:50}]});
   const combat=await wait(guest,'state',m=>!m.prep);
   assert.equal(combat.players[0].ack,0);
-  assert.equal(combat.players[0].haste,12);
+  assert.equal(combat.players[0].haste,0);
   assert.equal(combat.players[0].speed,186);
   send(host,'move',{round:initial.round,inputs:[{seq:1,x:100,y:0,ms:50}]});
   const moved=await wait(guest,'state',m=>m.players[0].x>upgraded.players[0].x);

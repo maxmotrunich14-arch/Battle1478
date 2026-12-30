@@ -1,14 +1,15 @@
 import {wallDistance} from './arena.js';
+import {masonry,post} from './art/stone.js';
 
 // Overlapping round stones form the same silhouette for arrows and player collision.
 export const walls=[];
-for(const sx of [-1,1])for(const sy of [-1,1]){
-  for(let i=0;i<=21;i++){
-    const t=.12+i*.63/21;
-    walls.push({x:sx*840*Math.cos(t),y:sy*840*Math.sin(t),end:i===0||i===21});
+for(let quadrant=0;quadrant<4;quadrant++){
+  for(let i=0;i<=44;i++){
+    const t=quadrant*Math.PI/2+.12+i*(Math.PI/2-.24)/44;
+    walls.push({x:840*Math.cos(t),y:840*Math.sin(t),end:i===0||i===44,tile:Math.min(i,44-i)%masonry.length});
   }
 }
-for(let i=-4;i<=4;i++)walls.push({x:0,y:i*23,end:Math.abs(i)===4});
+export const altarHalf=26;
 const radius=26;
 export function blockMovement(p,oldX,oldY){
   const r=p.radius+radius;
@@ -36,11 +37,24 @@ export function blockMovement(p,oldX,oldY){
       const d=Math.sqrt(best);
       p.x=bx+(d?(p.x-bx)/d:1)*r;p.y=by+(d?(p.y-by)/d:0)*r;
     }
+    const cx=Math.max(-altarHalf,Math.min(altarHalf,p.x)),cy=Math.max(-altarHalf,Math.min(altarHalf,p.y));
+    const gap=Math.hypot(p.x-cx,p.y-cy);
+    if(gap<p.radius){
+      p.x=gap?cx+(p.x-cx)*p.radius/gap:altarHalf+p.radius;
+      if(gap)p.y=cy+(p.y-cy)*p.radius/gap;
+    }
   }
 }
 export function clearRange(p,angle,limit){
   const dx=Math.cos(angle),dy=Math.sin(angle);
   let end=Math.min(limit,wallDistance(p,dx,dy));
+  let near=0,far=end;
+  for(const [pos,v] of [[p.x,dx],[p.y,dy]]){
+    if(Math.abs(v)<1e-10){if(Math.abs(pos)>altarHalf)far=-1;continue}
+    const a=(-altarHalf-pos)/v,b=(altarHalf-pos)/v;
+    near=Math.max(near,Math.min(a,b));far=Math.min(far,Math.max(a,b));
+  }
+  if(near<=far)end=near;
   for(const w of walls){
     const x=w.x-p.x,y=w.y-p.y;
     const along=x*dx+y*dy,side=x*dy-y*dx;
@@ -54,23 +68,17 @@ export function drawWalls(c){
   c.save();
   for(const [offset,r,color] of [[13,30,'#060b16aa'],[6,28,'#101722'],[0,25,'#354353'],[-5,23,'#101a26']]){
     c.fillStyle=color;c.beginPath();
-    for(const {x,y} of walls){c.moveTo(x+r,y+offset);c.arc(x,y+offset,r,0,2*Math.PI)}
+    for(const {x,y} of walls){
+      c.moveTo(x+r,y+offset);c.arc(x,y+offset,r,0,2*Math.PI);
+    }
     c.fill();
   }
-  for(const [i,{x,y,end}] of walls.entries()){
+  for(const {x,y,tile} of walls){
     c.save();c.translate(x,y-6);
     c.rotate(x?Math.atan2(y,x):0);
-    c.fillStyle=i%2?'#465665':'#516471';c.fillRect(-21,-11,42,22);
-    c.fillStyle='#85959a';c.fillRect(-21,-11,42,3);
-    c.fillStyle='#263442';c.fillRect(-17,-6,34,12);
-    c.fillStyle='#394958';c.fillRect(-16,-4,30,10);
-    if(end){
-      c.rotate(Math.PI/4);
-      for(const [r,col] of [[20,'#101725'],[17,'#b28b51'],[14,'#363647'],[8,'#c15b22'],[5,'#ffda82']]){
-        c.fillStyle=col;c.fillRect(-r,-r,r*2,r*2);
-      }
-    }
+    masonry[tile](c,-26,-15);
     c.restore();
   }
+  for(const w of walls)if(w.end&&w.x)post(c,w.x-29,w.y-37);
   c.restore();
 }
