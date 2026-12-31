@@ -11,7 +11,7 @@ import {iconURL,healingFlask} from './art/pixels.js';
 import {createPaths} from './paths.js';
 import {createUpgradeWheel} from './upgrades.js';
 import {heroSubclasses,heroSchools} from './heroTree.js';
-import {buildArena,drawGates,drawFires,worldScale} from './arena.js';
+import {buildArena,drawGates,drawFires,worldScale,arena} from './arena.js';
 import {drawPlayer,player} from './player.js';
 import {storage} from './settings.js';
 import {advance,reconcile} from './networkMovement.js';
@@ -27,8 +27,39 @@ import {dodgeRules} from './mobility.js';
 import {hudSize,hudOffset,hudObscured,hudOpacity} from './characterHud.js';
 import {resourcesEnabled,manaCost,energyCost} from './resources.js';
 import {sfx} from './audio.js';
+import {followCamera,boundCamera} from './followCamera.js';
+import {createHostPeers,createGuestPeer} from './p2p.js';
 
 const $=id=>document.getElementById(id);
+function wsEndpoint(value){
+  if(!value)return `${location.protocol==='https:'?'wss':'ws'}://${location.host}/rooms`;
+  try{
+    const url=new URL(value,location.href);
+    if(url.protocol==='https:')url.protocol='wss:';
+    if(url.protocol==='http:')url.protocol='ws:';
+    if(url.protocol!=='ws:'&&url.protocol!=='wss:')throw new Error('protocol');
+    if(url.pathname==='/'||url.pathname==='')url.pathname='/rooms';
+    return url.toString();
+  }catch{
+    return `${location.protocol==='https:'?'wss':'ws'}://${location.host}/rooms`;
+  }
+}
+const query=new URLSearchParams(location.search);
+const controlUrl=wsEndpoint(query.get('server'));
+const localUrl=wsEndpoint('');
+const canHost=import.meta.env.DEV||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const preview=import.meta.env.DEV?(await import('./devPreview.js')).createPreview():null;
+const cameraScale=()=>Math.min(1.1,Math.max(.58,innerWidth/1350))/1.45;
+const viewCamera={x:0,y:0,ready:false};
+const cameraBounds=arena.radius+100;
+let cameraTarget=null,mousePosition=null;
+let screenCamera={x:0,y:0,scale:1,offset:0};
+function mouseAim(){
+  if(!mousePosition)return;
+  aim=Math.atan2(mousePosition.y-innerHeight/2-screenCamera.offset-(player.y-screenCamera.y)*screenCamera.scale,
+    mousePosition.x-innerWidth/2-(player.x-screenCamera.x)*screenCamera.scale);
+}
+let previewEntered=false;
 const canvas=$('field'),c=canvas.getContext('2d');
 let map=buildArena(true);
 const art=visualOptions(new URLSearchParams(location.search).has('off')?location.search:storage.read('arena-art',''));
@@ -50,7 +81,11 @@ const keys=new Set(),actors=new Map(),colors=['#ffcf79','#84eaff','#a6ff9c','#ff
 const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight']);
 let movementTime=performance.now();
 const pending=[],outgoing=[];
-let ws,room,stick,sequence=0,lastSent=0,previous=0;
+let ws,game=null,room,stick,sequence=0,lastSent=0,previous=0;
+let hostPending=null,hostHosted=null,hostLocal=null,hostRtc=null;
+let guestJoinPending=null,guestPending=false,guestHosted=null,guestRtc=null;
+let fallbackNotice=null,noticeTimer=null;
+let pingTimer=null,pingSent=0,pingEwma=null;
 let aim=0,aimTouch=null,rollRequested=false,rollReady=0,shotReady=0,lastAim=0,sentAim=0;
 let drawLocalStart=0,mouseDraw=false,spaceDraw=false;
 const playable=()=>room?.round&&!room.prep&&!room.result&&player.hp>0;
@@ -185,6 +220,8 @@ function closeTalents(){
   paths.reset();
 }
 function resetRound(){
+  viewCamera.ready=false;
+  mousePosition=null;
   $('reopen').hidden=$('round-heading').hidden=$('duel-score').hidden=true;
   $('notice').hidden=true;
   delete $('hud').dataset.stage;
@@ -201,16 +238,201 @@ function resetRound(){
   $('prep').hidden=true;
 }
 $('nick').value=storage.read('arena-nick','');
-function send(data){
+function sendControl(data){
   if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data));
+}
+function send(data){
+  if(game){game.send(data);return}
+  sendControl(data);
+}
+function pingText(ms){
+  return Number.isFinite(ms)?`Пинг: ${Math.round(ms)} мс`:'Пинг: …';
+}
+function pingQuality(ms){
+  if(!Number.isFinite(ms))return'';
+  return ms<60?'ping-good':ms<120?'ping-warn':'ping-bad';
+}
+function renderPing(){
+  const el=$('ping');
+  if(!el)return;
+  el.textContent=pingText(pingEwma);
+  el.className=pingQuality(pingEwma);
+}
+function stopPing(){
+  clearInterval(pingTimer);
+  pingTimer=null;
+  pingSent=0;
+  pingEwma=null;
+  renderPing();
+}
+function sendPing(){
+  if(!room)return;
+  if(!game&&ws?.readyState!==WebSocket.OPEN)return;
+  pingSent=performance.now();
+  send({type:'ping',t:pingSent});
+}
+function startPing(){
+  stopPing();
+  if(!room)return;
+  sendPing();
+  pingTimer=setInterval(sendPing,2000);
+}
+function receivePong(m){
+  if(!Number.isFinite(m?.t)||m.t!==pingSent)return;
+  const rtt=Math.max(0,performance.now()-m.t);
+  pingEwma=pingEwma==null?rtt:pingEwma*.7+rtt*.3;
+  renderPing();
+}
+function showNotice(text,ms=5000){
+  clearTimeout(noticeTimer);
+  const el=$('notice');
+  el.textContent=text;
+  el.hidden=!text;
+  if(text)noticeTimer=setTimeout(()=>{el.hidden=true},ms);
+}
+function closeHostLocal(){
+  const local=hostLocal;
+  if(!local)return;
+  hostLocal=null;
+  if(game===local.transport)game=null;
+  local.socket.onopen=local.socket.onmessage=local.socket.onclose=local.socket.onerror=null;
+  try{local.socket.close()}catch{}
+}
+function cleanupHost(sendClose=true){
+  const info=hostHosted;
+  if(hostRtc){hostRtc.close();hostRtc=null}
+  closeHostLocal();
+  hostHosted=null;
+  if(sendClose&&info)sendControl({type:'host-close',code:info.code});
+}
+function openHostRoom(info,pending){
+  closeHostLocal();
+  if(hostRtc){hostRtc.close();hostRtc=null}
+  const rtc=createHostPeers({
+    localUrl,
+    sendSignal:(peerId,data)=>sendControl({type:'signal',code:info.code,to:peerId,data})
+  });
+  rtc.configure(info.iceServers??[]);
+  hostRtc=rtc;
+  hostHosted={...info,locked:false};
+  const socket=new WebSocket(localUrl);
+  const transport={kind:'local',send(data){if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))}};
+  const local={socket,transport};
+  hostLocal=local;
+  game=transport;
+  socket.onopen=()=>{
+    if(hostLocal!==local)return;
+    socket.send(JSON.stringify({type:'create',code:info.code,name:pending.name,
+      title:info.title||pending.title,ffa:info.ffa,capacity:info.capacity}));
+  };
+  socket.onmessage=event=>{
+    if(hostLocal!==local)return;
+    let m;
+    try{m=JSON.parse(event.data)}catch{return}
+    if(m.type==='list')return;
+    if(m.type==='pong'){receivePong(m);return}
+    if(m.type==='error'&&!room){
+      cleanupHost(true);
+      menu();
+      $('error').textContent=m.text||'Не удалось создать комнату';
+      return;
+    }
+    if(m.type==='joined'&&hostHosted)hostHosted={...hostHosted,code:m.code,title:m.title};
+    if(m.type==='state'&&m.round>0&&hostHosted&&!hostHosted.locked){
+      hostHosted={...hostHosted,locked:true};
+      sendControl({type:'host-lock',code:info.code});
+    }
+    receive(m);
+  };
+  socket.onclose=()=>{
+    if(hostLocal!==local)return;
+    cleanupHost(true);
+    if(room)menu();
+    $('error').textContent='Локальный хост матча остановлен.';
+  };
+  socket.onerror=()=>{};
+}
+function cleanupGuest(sendLeave=true){
+  const info=guestHosted;
+  if(guestRtc){guestRtc.close();guestRtc=null}
+  guestPending=false;
+  guestHosted=null;
+  guestJoinPending=null;
+  if(game?.kind==='rtc')game=null;
+  if(sendLeave&&info)sendControl({type:'host-leave',code:info.code});
+}
+function requestHostFallback(code){
+  if(!guestHosted)return;
+  $('status').textContent='● Подключение через сервер…';
+  sendControl({type:'host-fallback',code});
+  if(guestRtc){guestRtc.close();guestRtc=null}
+  guestPending=false;
+  if(game?.kind==='rtc')game=null;
+}
+function switchToFallback(m){
+  const text=m.text||'Прямое соединение недоступно — матч идёт через общий сервер.';
+  if(hostHosted||hostLocal)cleanupHost(false);
+  if(guestHosted||guestRtc||guestPending||guestJoinPending)cleanupGuest(false);
+  hostPending=null;
+  game=null;
+  if(room||!$('hud').hidden)menu();
+  fallbackNotice=text;
+}
+function startGuestPeer(m){
+  const pending=guestJoinPending;
+  guestJoinPending=null;
+  if(!pending)return;
+  guestHosted={...m,name:pending.name};
+  guestPending=true;
+  $('error').textContent='';
+  $('status').textContent='● Подключение напрямую…';
+  let controller=null;
+  controller=createGuestPeer({
+    iceServers:m.iceServers??[],
+    timeoutMs:10000,
+    sendSignal:data=>sendControl({type:'signal',to:'host',data}),
+    onOpen(transport){
+      if(guestRtc!==controller)return;
+      guestPending=false;
+      game={kind:'rtc',send:data=>transport.send(data)};
+      send({type:'join',name:pending.name,code:m.code});
+    },
+    onMessage(msg){
+      if(guestRtc!==controller)return;
+      if(msg.type==='pong'){receivePong(msg);return}
+      if(msg.type==='error'&&!room){
+        cleanupGuest(true);
+        menu();
+        $('error').textContent=msg.text||'Не удалось войти в комнату';
+        return;
+      }
+      receive(msg);
+    },
+    onFail(){
+      if(guestRtc!==controller)return;
+      requestHostFallback(m.code);
+    },
+    onClose(){
+      if(guestRtc!==controller)return;
+      requestHostFallback(m.code);
+    }
+  });
+  guestRtc=controller;
 }
 function menu(){
   closeTalents();
   keys.clear();
   room=null;
+  stopPing();
   resetRound();
   $('hud').hidden=true;
   $('lobby').hidden=false;
+}
+function hostOptionVisible(){
+  return canHost&&!['solo','dev'].includes($('mode').value);
+}
+function refreshHostOption(){
+  $('host-label').hidden=!hostOptionVisible();
 }
 function enter(type,code){
   const name=$('nick').value.trim();
@@ -223,12 +445,20 @@ function enter(type,code){
   sfx.unlock();
   $('error').textContent='';
   const mode=$('mode').value;
+  if(type==='create'&&hostOptionVisible()&&$('host-local').checked){
+    const pending={name,title:$('title').value.trim(),ffa:mode==='ffa3'||mode==='ffa4',
+      capacity:mode==='duel'?2:mode==='ffa3'?3:4};
+    hostPending=pending;
+    sendControl({type:'host-open',...pending});
+    return;
+  }
   send({type,name,code,title:$('title').value.trim(),solo:mode==='solo',dev:mode==='dev',
     ffa:mode==='ffa3'||mode==='ffa4',capacity:mode==='duel'?2:mode==='ffa3'?3:4});
 }
 $('mode').onchange=()=>{
   const solo=['solo','dev'].includes($('mode').value);
   $('title-label').hidden=solo;
+  refreshHostOption();
   $('create').querySelector('button').textContent=solo?'Начать тренировку':'Создать комнату';
 };
 $('mode').onchange();
@@ -246,10 +476,10 @@ function showVial(from,total){
   frame.tabIndex=-1;
   frame.src=`./blood-vial-preview.html?game&from=${from}&gain=${Math.max(0,total-from)}`;
   const sources=room.effects.collect(performance.now());
-  const scale=Math.min(1.1,Math.max(.58,innerWidth/1350))/1.7;
+  const scale=cameraScale();
   const overview=$('overview').getAttribute('aria-pressed')==='true';
   const zoom=overview?Math.max(.06,Math.min(innerWidth/2800,(innerHeight-175)/2800)):scale;
-  const camera=room.ffa&&!player.hp?[...actors.values()].find(p=>p.hp)||player:player;
+  const camera=viewCamera;
   const points=sources.map(p=>({
     x:innerWidth/2+(p.x-(overview?0:camera.x))*zoom,
     y:innerHeight/2+(p.y-(overview?0:camera.y))*zoom+(overview?2.5:0)
@@ -262,6 +492,17 @@ function showVial(from,total){
 function leaveMatch(){
   if(room?.capacity===2&&room.round&&!room.result?.final&&
     !confirm('Выйти из дуэли? Матч завершится для обоих игроков.'))return;
+  if(guestHosted||guestRtc||guestPending||guestJoinPending){
+    cleanupGuest(true);
+    menu();
+    return;
+  }
+  if(hostHosted||hostLocal){
+    if(game)send({type:'leave'});
+    cleanupHost(true);
+    menu();
+    return;
+  }
   send({type:'leave'});
 }
 $('leave').onclick=leaveMatch;
@@ -278,26 +519,43 @@ $('invite').onclick=async()=>{
     setTimeout(()=>{if(room?.code===code)$('invite').textContent=`Код: ${code}`},1300);
   }catch{prompt('Код комнаты',code)}
 };
+function joinHosted(code){
+  const name=$('nick').value.trim();
+  if(!name){
+    $('error').textContent='Введите имя игрока';
+    $('nick').focus();
+    return;
+  }
+  storage.write('arena-nick',name);
+  sfx.unlock();
+  $('error').textContent='';
+  guestJoinPending={code,name};
+  sendControl({type:'host-join',code,name});
+}
 function showList({list,capacity}){
   $('count').textContent=list.length;
   $('list').replaceChildren(...list.map(r=>{
     const row=document.createElement('div');
     row.className='row';
     const title=document.createElement('strong'),count=document.createElement('span'),button=document.createElement('button');
-    title.textContent=(r.ffa?'FFA · ':r.capacity===2?'1 на 1 · ':'')+r.title;
+    title.textContent=(r.hosted?'P2P · ':'')+(r.ffa?'FFA · ':r.capacity===2?'1 на 1 · ':'')+r.title;
     const limit=r.capacity??capacity;
     count.textContent=`${r.count}/${limit}`;
     button.disabled=r.count>=limit;
     button.textContent=button.disabled?'Занято':'Войти';
-    button.onclick=()=>enter('join',r.code);
+    button.onclick=()=>r.hosted?joinHosted(r.code):enter('join',r.code);
     row.append(title,count,button);
     return row;
   }));
 }
 function receive(m){
-  if(m.type==='list')showList(m);
+  if(m.type==='list'&&!room)showList(m);
   if(m.type==='error')$('error').textContent=m.text;
-  if(m.type==='left')menu();
+  if(m.type==='left'){
+    if(hostHosted||hostLocal)cleanupHost(false);
+    if(guestHosted||game?.kind==='rtc')cleanupGuest(false);
+    menu();
+  }
   if(m.type==='joined'){
     room=m;
     $('hud').classList.toggle('arena-mode',!m.ffa);
@@ -309,6 +567,7 @@ function receive(m){
     $('size').hidden=!!m.solo;
     $('invite').textContent=`Код: ${m.code}`;
     $('size').textContent='';
+    startPing();
   }
   if(m.type==='state'&&room){
     if(room.round!==m.round||!room.arrows){
@@ -320,6 +579,10 @@ function receive(m){
       room.effects=createImpacts();
       room.pickups=[];
       aim=sentAim=m.players.find(p=>p.id===room.id).aim;
+      if(fallbackNotice){
+        showNotice(fallbackNotice,6000);
+        fallbackNotice=null;
+      }
     }
     syncArrows(room.arrows,m.arrows,performance.now());
     for(const hit of m.impacts??[])room.effects.add(hit,performance.now());
@@ -484,19 +747,66 @@ function connect(attempt=1){
     $('error').textContent='Откройте игру по адресу сервера, а не из файла.';
     return;
   }
-  const socket=ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/rooms`);
+  const socket=ws=new WebSocket(controlUrl);
   const timer=setTimeout(()=>socket.close(),20000);
   socket.onmessage=e=>{
     const m=JSON.parse(e.data);
+    if(m.type==='pong'){receivePong(m);return}
+    if(m.type==='hosted'){
+      const pending=hostPending;
+      hostPending=null;
+      if(pending)openHostRoom(m,pending);
+      return;
+    }
+    if(m.type==='peer-joined')return;
+    if(m.type==='peer-left'){hostRtc?.peerLeft(m.from);return}
+    if(m.type==='signal'){
+      if(m.from==='host')guestRtc?.signal(m.data);
+      else if(m.from)hostRtc?.signal(m.from,m.data);
+      return;
+    }
+    if(m.type==='host-joined'){
+      if(guestJoinPending)startGuestPeer(m);
+      return;
+    }
+    if(m.type==='host-fallback'){
+      switchToFallback(m);
+      return;
+    }
+    if(m.type==='host-closed'){
+      $('status').textContent='● В сети';
+      if(guestHosted||guestRtc||guestPending||guestJoinPending){
+        cleanupGuest(false);
+        menu();
+        $('error').textContent=m.text||'Хост закрыл комнату.';
+      }
+      return;
+    }
+    if(m.type==='error'){
+      if(hostPending)hostPending=null;
+      if(guestJoinPending){guestJoinPending=null;guestHosted=null;}
+    }
     if(m.type==='list'){
       clearTimeout(timer);
       connected(true);
       attempt=0;
     }
     receive(m);
+    if(preview&&m.type==='list'&&!previewEntered){
+      previewEntered=true;
+      $('nick').value||='Разработчик';
+      $('mode').value='dev';
+      $('mode').onchange();
+      enter('create');
+    }
   };
   socket.onclose=async()=>{
+    previewEntered=false;
     clearTimeout(timer);
+    cleanupHost(false);
+    cleanupGuest(false);
+    hostPending=guestJoinPending=null;
+    fallbackNotice=null;
     menu();
     connected(false);
     showList({list:[]});
@@ -506,7 +816,9 @@ function connect(attempt=1){
       return;
     }
     $('status').textContent='Нет связи';
-    $('error').textContent=await connectionError();
+    $('error').textContent=query.get('server')
+      ?'Сервер не отвечает. Проверьте соединение и повторите попытку.'
+      :await connectionError();
     $('retry').hidden=false;
   };
 }
@@ -591,7 +903,7 @@ window.addEventListener('keyup',e=>{
 canvas.onpointerdown=e=>{
   if(!playable())return;
   if(e.pointerType==='mouse'){
-    aim=Math.atan2(e.clientY-innerHeight/2,e.clientX-innerWidth/2);
+    mousePosition={x:e.clientX,y:e.clientY};mouseAim();
     if(e.button===0){mouseDraw=true;canvas.setPointerCapture(e.pointerId);beginBowDraw()}
     return;
   }
@@ -600,7 +912,7 @@ canvas.onpointerdown=e=>{
   stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};
 };
 canvas.onpointermove=e=>{
-  if(room&&e.pointerType==='mouse')aim=Math.atan2(e.clientY-innerHeight/2,e.clientX-innerWidth/2);
+  if(room&&e.pointerType==='mouse'){mousePosition={x:e.clientX,y:e.clientY};mouseAim()}
   if(stick?.id!==e.pointerId)return;
   const x=e.clientX-stick.x,y=e.clientY-stick.y,n=Math.max(42,Math.hypot(x,y));
   stick.dx=x/n;stick.dy=y/n;
@@ -740,12 +1052,18 @@ function frame(now){
   const overview=room&&!room.stage&&(room.prep||$('overview').getAttribute('aria-pressed')==='true');
   const panel=overview?(room.prep?$('prep').offsetHeight:60):0;
   const scale=overview?Math.max(.06,Math.min(innerWidth/2800,(innerHeight-115-panel)/2800)):
-    room?Math.min(1.1,Math.max(.58,innerWidth/1350))/1.7:.64;
+    room?cameraScale():.64;
   c.scale(scale,scale);
   const camera=room?.ffa&&!player.hp&&!room.result?
     [...actors.values()].find(p=>p.hp)||player:player;
+  const cameraGoal=boundCamera(camera,innerWidth,innerHeight,scale,cameraBounds);
+  followCamera(viewCamera,cameraGoal,dt,overview||cameraTarget!==camera);
+  Object.assign(viewCamera,boundCamera(viewCamera,innerWidth,innerHeight,scale,cameraBounds));
+  cameraTarget=camera;
+  screenCamera={x:overview?0:viewCamera.x,y:overview?0:viewCamera.y,scale,offset:overview?(65-panel)/2:0};
+  mouseAim();
   if(overview)c.translate(0,(65-panel)/2/scale);
-  else if(room)c.translate(-camera.x,-camera.y);
+  else if(room)c.translate(-viewCamera.x,-viewCamera.y);
   c.save();
   c.scale(worldScale,worldScale);
   c.drawImage(map,-900,-900,1800,1800);
@@ -782,7 +1100,7 @@ function frame(now){
       continue;
     }
     drawHeap(c,pile);
-    c.fillStyle='#ffe8ae';c.font='bold 16px monospace';c.fillText('×'+pile.amount,pile.x+15,pile.y-10);
+    c.fillStyle='#ffe8ae';c.font='16px "Russo One",Arial,sans-serif';c.fillText('×'+pile.amount,pile.x+15,pile.y-10);
   }
   if(!overview)for(const p of actors.values())if(p.hp){
     const kind=p===player?'player':p.ally?'ally':'enemy';
@@ -833,7 +1151,7 @@ function frame(now){
     c.save();
     c.translate(p.x,p.y+45/scale);
     c.scale(1/scale,1/scale);
-    c.textAlign='center';c.font='600 12px system-ui';
+    c.textAlign='center';c.font='12px "Russo One",Arial,sans-serif';
     c.fillStyle=p.ally?'#a5ffca':p.copy||p.skeleton?'#ffd8a0':colors[p.id];c.strokeStyle='#080c15';c.lineWidth=4;
     const label=p.target.name+(p===player?' · Вы':'');
     c.strokeText(label,0,0);c.fillText(label,0,0);
@@ -852,7 +1170,7 @@ function frame(now){
   c.restore();
   for(const p of actors.values()){
     if(p===camera||!p.hp)continue;
-    const x=(p.x-camera.x)*scale,y=(p.y-camera.y)*scale;
+    const x=(p.x-screenCamera.x)*scale,y=(p.y-screenCamera.y)*scale+screenCamera.offset;
     const k=Math.min((innerWidth/2-28)/Math.abs(x),(innerHeight/2-85)/Math.abs(y));
     if(k>=1)continue;
     c.save();c.translate(innerWidth/2+x*k,innerHeight/2+y*k);c.rotate(Math.atan2(y,x));

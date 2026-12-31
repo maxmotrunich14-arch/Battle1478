@@ -130,7 +130,7 @@ export function createBoneCurrency(onPickup=()=>{}){
     drawGround(c){for(const p of piles)drawPile(c,p,time)},
     draw(c,scale=1){
       if(!texts.length)return;
-      c.save();c.font=`bold ${Math.max(24,20/scale)}px monospace`;
+      c.save();c.font=`${Math.max(24,20/scale)}px "Russo One",Arial,sans-serif`;
       c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=5/scale;
       for(const t of texts){
         c.globalAlpha=Math.min(1,(t.life-t.age)*3.2);

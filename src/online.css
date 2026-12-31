@@ -73,6 +73,14 @@ button:disabled{opacity:.55;cursor:default}
 @media(max-height:550px){#hud:is([data-stage=ready],[data-stage=count]) #prep{bottom:6px;padding:10px}}
 #hud:has(#prep:not([hidden])) :is(small,#shoot,#roll,#bones,#heal,#inventory-button){display:none}
 #mode{display:block;width:100%;margin:6px 0 15px;padding:11px 8px;background:#0a101b;color:#fff;border:1px solid #625644;font:15px system-ui;cursor:pointer}
+#host-label{display:flex;align-items:center;gap:9px;margin:0 0 15px;color:#ffe5a1;font-weight:600;cursor:pointer}
+#host-label input{display:inline-block;width:18px;height:18px;margin:0;accent-color:#c4893d;flex-shrink:0}
+#host-label small{position:static;transform:none;background:none;border:0;padding:0;color:#b9ad97;font-weight:400;font-size:12px;white-space:normal}
+#hud #ping{background:#0b101cec;border:1px solid #675941;padding:11px 13px;color:#dfb678;font:700 13px ui-monospace,monospace;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+#hud #ping.ping-good{color:#89e7bc}
+#hud #ping.ping-warn{color:#ffd479}
+#hud #ping.ping-bad{color:#ff9588}
+#notice{position:fixed;z-index:20;top:14px;left:50%;transform:translateX(-50%);max-width:92vw;padding:10px 16px;background:#151f2eee;border:1px solid #c09757;color:#ffe5a1;font:14px/1.4 system-ui;text-align:center;box-shadow:0 8px 24px #0008}
 #hud #result{font-size:clamp(16px,2vw,23px);line-height:1.6;overflow-wrap:anywhere;max-height:65dvh;overflow:auto;pointer-events:auto}
 #inventory{width:min(96vw,83dvh,630px);aspect-ratio:1;padding:0;border:0;background:none;color:#ffeecd;overflow:visible;container-type:inline-size}
 #inventory::backdrop{background:radial-gradient(circle,#07081488,#050813d9 75%)}

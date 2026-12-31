@@ -1,0 +1,58 @@
+{
+  "name": "blood-arena-desktop",
+  "productName": "Кровавая арена",
+  "version": "0.0.9",
+  "private": true,
+  "description": "Кровавая арена — онлайн и одиночная игра",
+  "author": "Battle1478",
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:game": "node prepare.mjs",
+    "build": "npm run prepare:game && electron-builder --win nsis --x64 --publish never",
+    "start": "electron ."
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.3"
+  },
+  "devDependencies": {
+    "electron": "40.10.6",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.battle1478.bloodarena",
+    "directories": {
+      "output": "../desktop-release"
+    },
+    "files": [
+      "main.cjs",
+      "updater.cjs",
+      "updatePolicy.cjs",
+      "game.cjs",
+      "web/**/*",
+      "*-LICENSE.txt"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "maxmotrunich14-arch",
+        "repo": "Battle1478",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "BloodArena-Setup-${version}.${ext}",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Кровавая арена",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

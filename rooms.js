@@ -21,6 +21,16 @@ function combatants(room){
 }
 
 const capacity=4,step=1/30;
+export const defaultIceServers=Object.freeze([
+  {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
+  {urls:'stun:stun.cloudflare.com:3478'}
+]);
+function configuredIceServers(){
+  const list=defaultIceServers.map(({urls})=>({urls:Array.isArray(urls)?[...urls]:urls}));
+  const urls=String(process.env.ARENA_TURN_URLS||'').split(',').map(s=>s.trim()).filter(Boolean);
+  if(urls.length)list.push({urls,username:process.env.ARENA_TURN_USERNAME||'',credential:process.env.ARENA_TURN_CREDENTIAL||''});
+  return list;
+}
 export function resetRound(room,now){
   room.round++;
   initLoot(room);
@@ -86,21 +96,29 @@ export function roomOriginAllowed(req){
     const match=/host="?([^";,\s]+)/i.exec(entry);
     if(match)add(match[1]);
   }
+  // The desktop app serves its current client from loopback and connects to
+  // this lobby as a cross-origin WebSocket for matchmaking and WebRTC signals.
+  if(/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin))return true;
   return hosts.has(normalise(url.host.toLowerCase()));
 }
 
-export function attachRooms(server,prepMs=preparation,{countMs=3000}={}){
+export function attachRooms(server,prepMs=preparation,{countMs=3000,iceServers=configuredIceServers()}={}){
   const rooms=new Map();
-  const sockets=new WebSocketServer({noServer:true,maxPayload:1024});
+  const hostedRooms=new Map();
+  const sockets=new WebSocketServer({noServer:true,maxPayload:16384});
   server.on('upgrade',(req,socket,head)=>{
     if(req.url!=='/rooms')return;
     if(!roomOriginAllowed(req))return socket.destroy();
     sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws));
   });
   function lobby(){
-    const list=Array.from(rooms.values()).filter(r=>!r.solo&&!r.closed)
-      .map(r=>({code:r.code,title:r.title,count:r.members.size,ffa:r.ffa,capacity:r.capacity}));
-    for(const ws of sockets.clients)if(!ws.room)send(ws,{type:'list',list,capacity});
+    const list=[
+      ...Array.from(rooms.values()).filter(r=>!r.solo&&!r.closed)
+        .map(r=>({code:r.code,title:r.title,count:r.members.size,ffa:r.ffa,capacity:r.capacity})),
+      ...Array.from(hostedRooms.values()).filter(r=>!r.closed&&!r.locked)
+        .map(r=>({code:r.code,title:r.title,count:r.guests.size+1,ffa:r.ffa,capacity:r.capacity,hosted:true}))
+    ];
+    for(const ws of sockets.clients)if(!ws.room&&!ws.hosted&&!ws.hostedGuest)send(ws,{type:'list',list,capacity});
   }
   function leave(ws){
     const room=ws.room;
@@ -120,11 +138,98 @@ export function attachRooms(server,prepMs=preparation,{countMs=3000}={}){
     send(ws,{type:'left'});
     lobby();
   }
+  function leaveHostedGuest(ws,{notify=true}={}){
+    const info=ws.hostedGuest;
+    if(!info)return;
+    ws.hostedGuest=null;
+    const hosted=info.room;
+    if(hosted.guests.delete(info.peerId)&&hosted.host)send(hosted.host,{type:'peer-left',peerId:info.peerId,code:hosted.code});
+    if(notify)send(ws,{type:'left'});
+    lobby();
+  }
+  function leaveHostedHost(ws){
+    const hosted=ws.hosted;
+    if(!hosted)return;
+    ws.hosted=null;
+    hosted.closed=true;
+    hostedRooms.delete(hosted.code);
+    for(const guest of hosted.guests.values()){
+      guest.ws.hostedGuest=null;
+      send(guest.ws,{type:'host-closed',code:hosted.code,text:'Хост закрыл комнату'});
+    }
+    hosted.guests.clear();
+    lobby();
+  }
+  function handleCreateJoin(ws,m,now){
+    const error=text=>{send(ws,{type:'error',text});return null};
+    const name=clean(m.name,16);
+    if(!name)return error('Введите имя игрока');
+    let room=rooms.get(m.code);
+    if(m.type==='create'){
+      if(rooms.size>=100)return error('Сервер заполнен');
+      let code;
+      const requested=typeof m.code==='string'&&/^[A-F0-9]{6}$/.test(m.code)?m.code:null;
+      if(requested){
+        if(rooms.has(requested))return error('Код комнаты уже занят');
+        code=requested;
+      }else{
+        do{code=randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code)||hostedRooms.has(code));
+      }
+      room={code,title:clean(m.title,28)||`Арена: ${name}`,members:new Set(),round:0,arrows:[],arrowId:0};
+      initLoot(room);
+      room.dev=m.dev===true;
+      room.solo=room.dev||m.solo===true;
+      room.ffa=!room.solo&&m.ffa===true;
+      room.capacity=room.solo?1:room.ffa?(m.capacity===3?3:capacity):m.capacity===2?2:capacity;
+      rooms.set(code,room);
+    }
+    if(!room||(room.solo&&m.type==='join'))return error('Комната не найдена');
+    if(room.members.size>=room.capacity)return error('Комната заполнена');
+    if(room.closed||room.round&&now>=room.start)return error('Матч уже начался');
+    if(room.result)return error('Раунд завершён. Войдите через несколько секунд.');
+    let id=0;
+    while([...room.members].some(w=>w.player.id===id))id++;
+    ws.player=spawn(id,name);
+    ws.rollReady=0;
+    ws.room=room;
+    ws.credit=100;
+    ws.lastMove=now;
+    room.members.add(ws);
+    if(!room.round&&(room.solo||room.members.size===(room.ffa?room.capacity:2))){
+      room.preparation=prepMs;
+      room.countMs=countMs;
+      resetRound(room,now);
+      if(room.ffa)room.closed=true;
+    }
+    send(ws,{type:'joined',code:room.code,title:room.title,id,capacity:room.capacity,ffa:room.ffa,solo:room.solo,dev:room.dev});
+    lobby();
+    return room;
+  }
+  function promoteHosted(hosted,now){
+    if(!hosted||hosted.closed||hosted.promoted)return;
+    hosted.promoted=true;
+    hosted.closed=true;
+    hostedRooms.delete(hosted.code);
+    const host=hosted.host,guests=[...hosted.guests.values()];
+    if(host.hosted===hosted)host.hosted=null;
+    for(const guest of guests){
+      if(guest.ws.hostedGuest?.room===hosted)guest.ws.hostedGuest=null;
+      send(guest.ws,{type:'host-fallback',code:hosted.code,text:'Прямое соединение недоступно. Матч идёт через сервер.'});
+    }
+    send(host,{type:'host-fallback',code:hosted.code,text:'Прямое соединение недоступно. Матч идёт через сервер.'});
+    handleCreateJoin(host,{type:'create',name:hosted.hostName,title:hosted.title,ffa:hosted.ffa,capacity:hosted.capacity,code:hosted.code},now);
+    for(const guest of guests)handleCreateJoin(guest.ws,{type:'join',code:hosted.code,name:guest.name},now);
+    lobby();
+  }
   sockets.on('connection',ws=>{
     ws.alive=true;
     ws.on('pong',()=>ws.alive=true);
     ws.on('error',()=>ws.terminate());
-    ws.on('close',()=>leave(ws));
+    ws.on('close',()=>{
+      leave(ws);
+      leaveHostedGuest(ws,{notify:false});
+      leaveHostedHost(ws);
+    });
     let budget=60,last=Date.now();
     lobby();
     ws.on('message',data=>{
@@ -135,7 +240,75 @@ export function attachRooms(server,prepMs=preparation,{countMs=3000}={}){
       let m;
       try{m=JSON.parse(data)}catch{return}
       if(!m||typeof m!=='object')return;
-      if(m.type==='leave')return leave(ws);
+      if(m.type==='ping'&&Number.isFinite(m.t))return send(ws,{type:'pong',t:m.t});
+      if(m.type==='host-open'){
+        if(ws.room||ws.hosted||ws.hostedGuest)return;
+        const name=clean(m.name,16);
+        if(!name)return send(ws,{type:'error',text:'Введите имя игрока'});
+        if(hostedRooms.size>=100)return send(ws,{type:'error',text:'Сервер заполнен'});
+        let code;
+        do{code=randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code)||hostedRooms.has(code));
+        const hosted={code,title:clean(m.title,28)||`Арена: ${name}`,hostName:name,host:ws,
+          guests:new Map(),ffa:m.ffa===true,capacity:m.capacity===2?2:capacity,locked:false,closed:false};
+        ws.hosted=hosted;
+        hostedRooms.set(code,hosted);
+        send(ws,{type:'hosted',code,title:hosted.title,capacity:hosted.capacity,ffa:hosted.ffa,iceServers});
+        lobby();
+        return;
+      }
+      if(m.type==='host-close'){
+        if(ws.hosted&&(!m.code||m.code===ws.hosted.code))leaveHostedHost(ws);
+        return;
+      }
+      if(m.type==='host-lock'){
+        if(ws.hosted){
+          ws.hosted.locked=true;
+          lobby();
+        }
+        return;
+      }
+      if(m.type==='host-join'){
+        if(ws.room||ws.hosted||ws.hostedGuest)return;
+        const name=clean(m.name,16);
+        if(!name)return send(ws,{type:'error',text:'Введите имя игрока'});
+        const hosted=hostedRooms.get(String(m.code||'').toUpperCase());
+        if(!hosted||hosted.closed)return send(ws,{type:'error',text:'Комната не найдена'});
+        if(hosted.locked)return send(ws,{type:'error',text:'Матч уже начался'});
+        if(hosted.guests.size+1>=hosted.capacity)return send(ws,{type:'error',text:'Комната заполнена'});
+        let peerId;
+        do{peerId=randomBytes(4).toString('hex')}while(hosted.guests.has(peerId));
+        hosted.guests.set(peerId,{ws,name,peerId});
+        ws.hostedGuest={room:hosted,peerId,name};
+        send(ws,{type:'host-joined',code:hosted.code,title:hosted.title,capacity:hosted.capacity,ffa:hosted.ffa,peerId,iceServers});
+        send(hosted.host,{type:'peer-joined',peerId,name,code:hosted.code});
+        lobby();
+        return;
+      }
+      if(m.type==='host-leave'){
+        if(ws.hostedGuest)leaveHostedGuest(ws);
+        return;
+      }
+      if(m.type==='signal'){
+        if(!m.data||typeof m.data!=='object')return;
+        if(ws.hosted){
+          const guest=ws.hosted.guests.get(m.to);
+          if(guest)send(guest.ws,{type:'signal',from:'host',data:m.data});
+        }else if(ws.hostedGuest){
+          const hosted=ws.hostedGuest.room;
+          if(hosted.host)send(hosted.host,{type:'signal',from:ws.hostedGuest.peerId,data:m.data});
+        }
+        return;
+      }
+      if(m.type==='host-fallback'){
+        if(ws.hosted)return promoteHosted(ws.hosted,now);
+        if(ws.hostedGuest)return promoteHosted(ws.hostedGuest.room,now);
+        return;
+      }
+      if(m.type==='leave'){
+        if(ws.hosted)return leaveHostedHost(ws);
+        if(ws.hostedGuest)return leaveHostedGuest(ws);
+        return leave(ws);
+      }
       if(ws.room){
         if(!ws.room.round||ws.room.result||!ws.player.hp||m.round!==ws.room.round)return;
         const stage=phase(ws.room,now);
@@ -204,43 +377,8 @@ export function attachRooms(server,prepMs=preparation,{countMs=3000}={}){
         }
         return;
       }
-      const error=text=>send(ws,{type:'error',text});
       if(!['create','join'].includes(m.type))return;
-      const name=clean(m.name,16);
-      if(!name)return error('Введите имя игрока');
-      let room=rooms.get(m.code);
-      if(m.type==='create'){
-        if(rooms.size>=100)return error('Сервер заполнен');
-        let code;
-        do{code=randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code));
-        room={code,title:clean(m.title,28)||`Арена: ${name}`,members:new Set(),round:0,arrows:[],arrowId:0};
-        initLoot(room);
-        room.dev=m.dev===true;
-        room.solo=room.dev||m.solo===true;
-        room.ffa=!room.solo&&m.ffa===true;
-        room.capacity=room.solo?1:room.ffa?(m.capacity===3?3:capacity):m.capacity===2?2:capacity;
-        rooms.set(code,room);
-      }
-      if(!room||(room.solo&&m.type==='join'))return error('Комната не найдена');
-      if(room.members.size>=room.capacity)return error('Комната заполнена');
-      if(room.closed||room.round&&now>=room.start)return error('Матч уже начался');
-      if(room.result)return error('Раунд завершён. Войдите через несколько секунд.');
-      let id=0;
-      while([...room.members].some(w=>w.player.id===id))id++;
-      ws.player=spawn(id,name);
-      ws.rollReady=0;
-      ws.room=room;
-      ws.credit=100;
-      ws.lastMove=now;
-      room.members.add(ws);
-      if(!room.round&&(room.solo||room.members.size===(room.ffa?room.capacity:2))){
-        room.preparation=prepMs;
-        room.countMs=countMs;
-        resetRound(room,now);
-        if(room.ffa)room.closed=true;
-      }
-      send(ws,{type:'joined',code:room.code,title:room.title,id,capacity:room.capacity,ffa:room.ffa,solo:room.solo,dev:room.dev});
-      lobby();
+      return handleCreateJoin(ws,m,now);
     });
   });
   const tick=setInterval(()=>{

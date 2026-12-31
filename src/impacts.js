@@ -150,11 +150,11 @@ function spray(c,b,age){
 
 export function createImpacts(){
   const active=[];
-  let collecting=null;
   return {
     collect(now){
-      collecting=now;
-      return active.filter(b=>!b.bone).map(b=>({x:b.footX,y:b.footY,seed:b.seed}));
+      const stains=active.filter(b=>!b.bone&&b.collectedAt==null&&now-b.start<lifetime);
+      for(const b of stains)b.collectedAt=now;
+      return stains.map(b=>({x:b.footX,y:b.footY,seed:b.seed}));
     },
     add(hit,now){
       active.push(hit.bone?{...hit,start:now}:burst(hit,now));
@@ -168,7 +168,7 @@ export function createImpacts(){
         const age=now-b.start;
         if(age<150||b.bone)continue;
         paintStain(b,age);
-        c.globalAlpha=Math.min(1,(lifetime-age)/4500)*(collecting==null?1:Math.max(0,1-(now-collecting)/1700));
+        c.globalAlpha=Math.min(1,(lifetime-age)/4500)*(b.collectedAt==null?1:Math.max(0,1-(now-b.collectedAt)/1700));
         c.drawImage(b.canvas,Math.round(b.footX)-192,Math.round(b.footY)-144,384,288);
       }
       c.restore();

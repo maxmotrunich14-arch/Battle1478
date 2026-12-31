@@ -73,7 +73,7 @@ export const dummy={
     c.save();
     c.translate(this.x,this.y);
     c.textAlign='center';
-    c.font=`bold ${Math.max(24,19/scale)}px monospace`;
+    c.font=`${Math.max(24,19/scale)}px "Russo One",Arial,sans-serif`;
     c.lineWidth=4/scale;
     c.strokeStyle='#24131b';
     for(const {amount,angle,age,sign} of this.effects){

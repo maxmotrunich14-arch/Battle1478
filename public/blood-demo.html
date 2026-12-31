@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Кровавые эффекты — просмотр</title>
+<link rel="stylesheet" href="./fonts/game-font.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1018;color:#ead8b6;font:15px system-ui}
 header{position:sticky;top:0;z-index:2;padding:12px;background:#111a25ee;border-bottom:1px solid #604a3c}
@@ -85,7 +86,7 @@ function frame(now){
  }
  ctx.globalAlpha=1;
  const phase=age<3400?'Брызги летят и падают':age<5200?'Лужа растекается':age<18000?'Кровь темнеет':'След исчезает';
- ctx.fillStyle='#e7d2ac';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(phase,cx,28);
+  ctx.fillStyle='#e7d2ac';ctx.font='14px "Russo One",Arial,sans-serif';ctx.textAlign='center';ctx.fillText(phase,cx,28);
  if(age>22000){if(loop.checked)reset();else start=now-22000}
  requestAnimationFrame(frame)
 }

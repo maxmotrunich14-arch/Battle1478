@@ -37,7 +37,7 @@ export function drawPickup(c,p,hero,age,scale){
   c.translate(hero.x+42/scale,hero.y-(20+(age-.3)*48)/scale);
   c.scale(1/scale,1/scale);
   c.globalAlpha=Math.min(1,(1.2-age)*3.2);
-  c.font='bold 20px monospace';c.lineWidth=4;
+  c.font='20px "Russo One",Arial,sans-serif';c.lineWidth=4;
   c.strokeStyle='#16131b';c.fillStyle='#f1e2bb';
   c.strokeText('+'+p.amount,0,0);c.fillText('+'+p.amount,0,0);
   c.restore();

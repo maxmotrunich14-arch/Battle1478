@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Кровавая арена · PvP</title>
+<link rel="stylesheet" href="./fonts/game-font.css">
 <link rel="icon" href="data:,">
 <canvas id="field" aria-label="Арена. Движение: WASD, стрелки или касание"></canvas>
 <main id="lobby">
@@ -25,6 +26,7 @@
             </select>
           </label>
           <label id="title-label">Название комнаты<input id="title" maxlength="28" placeholder="Моя арена"></label>
+          <label id="host-label"><input id="host-local" type="checkbox" checked>Хостить матч у себя <small>P2P · сервер только помогает подключиться</small></label>
           <button class="primary">Создать комнату</button>
         </form>
         <form id="join">
@@ -57,6 +59,7 @@
 </main>
 <nav hidden id="hud">
   <div><strong id="room"></strong><span id="size"></span></div>
+  <output id="ping" title="Задержка соединения до сервера матча" aria-live="off">Пинг: …</output>
   <button id="invite" title="Скопировать код"></button>
   <button id="leave">Выйти</button>
   <button id="overview" aria-pressed="false">Карта · M</button>

@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Сбор крови</title>
+<link rel="stylesheet" href="./fonts/game-font.css">
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -19,6 +20,13 @@ svg{display:block;width:100%;height:100%;background:#141920}
 .label{fill:#d8c9a5;font-size:22px;letter-spacing:3px}
 .label-max{fill:#f0d292;font-weight:bold;font-size:23px;letter-spacing:4px}
 .subtle{fill:#cbb994;font-size:14px;letter-spacing:4px}
+.level-lit{fill:#ffe5a0;filter:drop-shadow(0 0 4px #ff981c99)}
+.level-unlock{transform-box:fill-box;transform-origin:center;animation:unlock .85s ease-out}
+@keyframes unlock{
+  0%{transform:scale(.95);fill:#fff;filter:drop-shadow(0 0 16px #fff3b6)}
+  24%{transform:scale(1.2);fill:#fff7df;filter:drop-shadow(0 0 12px #ffab36)}
+  100%{transform:scale(1);fill:#ffe5a0;filter:drop-shadow(0 0 4px #ff981c99)}
+}
 body{background:radial-gradient(ellipse,#431523,#0b1018 67%)}
 svg{background:transparent}
 html.game,html.game body{background:transparent}
@@ -74,11 +82,11 @@ html.game .grain{opacity:.04}
  <path d="M402 193h47M402 240h33M402 288h33M402 335h33M402 383h33" class="tick"/>
  <path d="M402 191h45M402 238h31M402 286h31M402 333h31M402 381h31" class="tick-light"/>
  <g text-anchor="end">
- <text x="376" y="201" class="label-max">MAX</text>
- <text x="376" y="248" class="label">4 LVL</text>
- <text x="376" y="296" class="label">3 LVL</text>
- <text x="376" y="343" class="label">2 LVL</text>
- <text x="376" y="391" class="label">1 LVL</text>
+ <text data-level="500" x="376" y="201" class="label-max">MAX</text>
+ <text data-level="400" x="376" y="248" class="label">4 LVL</text>
+ <text data-level="300" x="376" y="296" class="label">3 LVL</text>
+ <text data-level="200" x="376" y="343" class="label">2 LVL</text>
+ <text data-level="100" x="376" y="391" class="label">1 LVL</text>
  </g>
 </g>
 <path d="M373 490h154" stroke="#9d7b4e" stroke-width="1" opacity=".5"/>
@@ -86,6 +94,7 @@ html.game .grain{opacity:.04}
 <text id="gain" x="450" y="547" text-anchor="middle" fill="#ff9690" font-size="17"/>
 <ellipse id="halo" cx="450" cy="142" rx="86" ry="32" fill="url(#spark)"/>
 <g id="rain"/>
+<g id="level-sparks" pointer-events="none"/>
 </svg>
 <script>
 const $=id=>document.getElementById(id),args=new URLSearchParams(location.search);
@@ -93,6 +102,21 @@ const game=args.has('game');
 document.documentElement.classList.toggle('game',game);
 const read=(key,fallback)=>Math.max(0,Math.floor(Number(args.get(key)??fallback)||0));
 const from=Math.min(500,read('from',0)),gain=read('gain',500),to=Math.min(500,from+gain);
+const levels=[...document.querySelectorAll('[data-level]')];
+let unlocked=new Set(levels.filter(el=>from>=Number(el.dataset.level)));
+for(const el of unlocked)el.classList.add('level-lit');
+const sparks=[];
+function unlockLevel(el,time){
+ el.classList.add('level-lit','level-unlock');
+ const y=Number(el.getAttribute('y'))-8;
+ for(let i=0;i<16;i++){
+  const dot=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  dot.setAttribute('width',i%3?3:5);dot.setAttribute('height',i%3?3:2);
+  dot.setAttribute('fill',i%2?'#ffd178':'#fff2bf');
+  $('level-sparks').append(dot);
+  sparks.push({dot,time,x:330,y,angle:i*2.399,speed:28+i%5*13});
+ }
+}
 $('gain').textContent=`+${gain} за раунд`;
 const count=gain?Math.min(45,Math.ceil(3*Math.sqrt(gain))):game?12:0;
 const drops=Array.from({length:count},(_,i)=>{
@@ -156,7 +180,17 @@ function render(now){
    const [a,b]=point(age),[px,py]=point(age-5);
    g.setAttribute('transform',`translate(${a} ${b}) rotate(${Math.atan2(b-py,a-px)*180/Math.PI}) scale(${size*clamp(age/110)})`);
  }
- const n=from+(to-from)*(drops.length?filled/drops.length:0),level=height(n);
+  const n=from+(to-from)*(drops.length?filled/drops.length:0),level=height(n);
+  for(const el of levels)if(n>=Number(el.dataset.level)&&!unlocked.has(el)){
+    unlocked.add(el);unlockLevel(el,t);
+  }
+  for(let i=sparks.length-1;i>=0;i--){
+    const s=sparks[i],age=(t-s.time)/850;
+    if(age>=1||age<0){s.dot.remove();sparks.splice(i,1);continue}
+    s.dot.setAttribute('x',Math.round(s.x+Math.cos(s.angle)*s.speed*age));
+    s.dot.setAttribute('y',Math.round(s.y+Math.sin(s.angle)*s.speed*age+18*age*age));
+    s.dot.setAttribute('opacity',(1-age)**2);
+  }
  $('amount').textContent=`${Math.round(n)} / 500`;
  $('halo').setAttribute('opacity',Math.min(.9,.08+light*.38));
  const amp=Math.min(6,hit*2+1.2);
@@ -172,7 +206,11 @@ function render(now){
    dot.setAttribute('x',410+(i*37)%81);dot.setAttribute('y',level+u*(444-level));
    dot.setAttribute('opacity',n?Math.sin(u*Math.PI)*.6:0);
  });
- if(!game&&t>5200)start=now;
+  if(!game&&t>5200){
+    start=now;
+    unlocked=new Set(levels.filter(el=>from>=Number(el.dataset.level)));
+    for(const el of levels){el.classList.remove('level-unlock');el.classList.toggle('level-lit',unlocked.has(el))}
+  }
  if(!game||t<3300)requestAnimationFrame(render);
 }
 requestAnimationFrame(render);
