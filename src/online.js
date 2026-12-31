@@ -253,10 +253,13 @@ function pingQuality(ms){
   return ms<60?'ping-good':ms<120?'ping-warn':'ping-bad';
 }
 function renderPing(){
-  const el=$('ping');
-  if(!el)return;
-  el.textContent=pingText(pingEwma);
-  el.className=pingQuality(pingEwma);
+  const quality=pingQuality(pingEwma);
+  for(const id of ['ping','lobby-ping']){
+    const el=$(id);
+    if(!el)continue;
+    el.textContent=pingText(pingEwma);
+    el.className=quality;
+  }
 }
 function stopPing(){
   clearInterval(pingTimer);
@@ -266,14 +269,12 @@ function stopPing(){
   renderPing();
 }
 function sendPing(){
-  if(!room)return;
   if(!game&&ws?.readyState!==WebSocket.OPEN)return;
   pingSent=performance.now();
   send({type:'ping',t:pingSent});
 }
 function startPing(){
-  stopPing();
-  if(!room)return;
+  if(pingTimer)return;
   sendPing();
   pingTimer=setInterval(sendPing,2000);
 }
@@ -423,7 +424,6 @@ function menu(){
   closeTalents();
   keys.clear();
   room=null;
-  stopPing();
   resetRound();
   $('hud').hidden=true;
   $('lobby').hidden=false;
@@ -790,6 +790,7 @@ function connect(attempt=1){
       clearTimeout(timer);
       connected(true);
       attempt=0;
+      startPing();
     }
     receive(m);
     if(preview&&m.type==='list'&&!previewEntered){
@@ -803,6 +804,7 @@ function connect(attempt=1){
   socket.onclose=async()=>{
     previewEntered=false;
     clearTimeout(timer);
+    stopPing();
     cleanupHost(false);
     cleanupGuest(false);
     hostPending=guestJoinPending=null;
