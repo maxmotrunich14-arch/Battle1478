@@ -34,6 +34,11 @@ const existing = await fetch(`https://api.github.com/repos/${repo}/releases/tags
 if (existing.status !== 404) throw new Error(`Release ${tag} already exists (${existing.status}); release images are immutable.`);
 const names = [`BloodArena-Setup-${version}.exe`, `BloodArena-Setup-${version}.exe.blockmap`, 'latest.yml'];
 for (const name of names) await stat(path.join(dir, name));
+const latest=await readFile(path.join(dir,'latest.yml'),'utf8');
+if(!new RegExp(`^version: ${version.replace(/\./g,'\\.')}$`,'m').test(latest)||
+  !latest.includes(`url: BloodArena-Setup-${version}.exe`)){
+  throw new Error(`latest.yml does not match desktop version ${version}; rebuild the installer first`);
+}
 const release = await api('/releases', {
   method: 'POST',
   body: JSON.stringify({
@@ -44,21 +49,18 @@ const release = await api('/releases', {
       `Обновление «Кровавой арены» до версии ${version}.`,
       '',
       `- В главном меню слева показана цифра **${badge}**.`,
-      '- Добавлен P2P-хостинг матчей: компьютер создателя комнаты проводит матч через WebRTC, а Railway помогает подключиться.',
-      '- Если прямое соединение недоступно, матч автоматически идёт через сервер.',
-      '- В HUD во время боя добавлен индикатор пинга.',
+      '- В HUD во время боя показан индикатор пинга.',
       '- В установленной предыдущей версии нажмите «Обновить игру».',
       '- Установщик для Windows x64. Уже установленную игру переустанавливать вручную не нужно.',
       '- После обновления приложение перезапустится и покажет новую цифру.',
       '',
-      'Для P2P-хостинга на сервере должна быть развёрнута обновлённая версия rooms.js.'
+      'Релиз публикуется только после загрузки всех файлов, чтобы обновление не увидело неполную версию.'
     ].join('\n'),
-    draft: false,
-    prerelease: false,
-    make_latest: 'true'
+    draft: true,
+    prerelease: false
   })
 });
-console.log(`Created ${release.html_url}`);
+console.log(`Created draft ${tag}: ${release.html_url}`);
 try {
   for (const name of names) {
     const file = path.join(dir, name);
@@ -77,10 +79,18 @@ try {
     const asset = await upload.json();
     console.log(`Uploaded ${name}: ${asset.size} bytes, state=${asset.state}`);
   }
-  const done = await api(`/releases/${release.id}`);
-  if (done.draft || done.prerelease || done.assets.length !== names.length) throw new Error('Release is not complete');
-  for (const asset of done.assets) {
+  const draft = await api(`/releases/${release.id}`);
+  if (!draft.draft || draft.assets.length !== names.length) throw new Error('Draft release is not complete');
+  for (const asset of draft.assets) {
     if (asset.state !== 'uploaded' || asset.size <= 0) throw new Error(`Asset not ready: ${asset.name}`);
+  }
+  const done = await api(`/releases/${release.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({draft: false, prerelease: false, make_latest: 'true'})
+  });
+  if (done.draft || done.prerelease || done.assets.length !== names.length) throw new Error('Release is not published');
+  for (const asset of done.assets) {
+    if (asset.state !== 'uploaded' || asset.size <= 0) throw new Error(`Published asset not ready: ${asset.name}`);
   }
   console.log(`Published ${done.tag_name}: ${done.assets.map(a => a.name).join(', ')}`);
 } catch (error) {

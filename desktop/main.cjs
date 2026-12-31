@@ -76,8 +76,8 @@ app.whenReady().then(()=>{
         document.querySelector('#mode option[value="dev"]')?.remove();
         const buildMarker=document.createElement('strong');
         buildMarker.id='desktop-build-marker';
-        buildMarker.textContent='4';
-        buildMarker.setAttribute('aria-label','Тест обновления: сборка 4');
+        buildMarker.textContent='5';
+        buildMarker.setAttribute('aria-label','Тест обновления: сборка 5');
         buildMarker.style.cssText='display:inline-block;font:700 36px/1 sans-serif;color:#f0d19a;border:2px solid #a88a58;border-radius:6px;padding:4px 12px;margin-right:16px;flex-shrink:0';
         document.querySelector('#lobby header').prepend(buildMarker);
         const link=document.createElement('a');
