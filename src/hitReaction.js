@@ -55,6 +55,44 @@ export function drawHealth(c,p,now,local){
   for(let x=-16;x<32;x+=16)c.fillRect(x,5,1,5);
 }
 
+// Decorative frame only: screen pixels, no changes to combat state.
+export function drawResourceFrame(c){
+  c.save();
+  c.beginPath();
+  c.moveTo(-36,2);c.lineTo(-35,0);c.lineTo(-17,-2);
+  c.lineTo(0,-3);c.lineTo(17,-2);c.lineTo(35,0);
+  c.lineTo(36,2);c.lineTo(36,12);c.lineTo(30,14);
+  c.lineTo(28,23);c.lineTo(-28,23);c.lineTo(-30,14);
+  c.lineTo(-36,12);c.closePath();
+  c.fillStyle='#814619';c.fill();
+  c.strokeStyle='#100f0b';c.lineWidth=2;c.lineJoin='miter';c.stroke();
+  c.beginPath();c.moveTo(-29,0);c.lineTo(0,-2);c.lineTo(29,0);
+  c.strokeStyle='#c58a43';c.lineWidth=1;c.stroke();
+  c.restore();
+}
+
+// Decoration follows the actual resource fill without changing its value.
+export function drawTrainingResources(c,p={mana:100,energy:100}){
+  c.save();
+  for(const [y,color,value] of [
+    [12,'#08a8d2',p.mana],
+    [17,'#20b44a',p.energy]
+  ]){
+    c.fillStyle='#10150d';c.fillRect(-27,y,54,6);
+    c.fillStyle=color;c.fillRect(-26,y+1,52*Math.max(0,Math.min(1,(value??100)/100)),4);
+  }
+  c.fillStyle='#10150d';
+  for(let x=-20;x<26;x+=13)c.fillRect(x,13,1,4);
+  c.fillRect(-26,14.5,52,1);
+  c.save();
+  c.beginPath();c.rect(-26,18,52,4);c.clip();
+  c.beginPath();
+  for(let x=-31;x<30;x+=7){c.moveTo(x,22);c.lineTo(x+5,18)}
+  c.strokeStyle='#172916';c.lineWidth=1;c.stroke();
+  c.restore();
+  c.restore();
+}
+
 // Small hand-pixelled numerals stay legible on both light and dark arena tiles.
 const digits=['75557','26227','71747','71717','55711','74717','74757','71122','75757','75717'];
 export function drawDamage(c,p,now,scale){

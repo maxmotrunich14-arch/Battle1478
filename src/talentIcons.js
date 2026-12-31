@@ -1,9 +1,3 @@
-import {talentById} from './heroTree.js';
-
-const controls={
-  veil:['roll','F'],pulse:['roll','F'],blind:['blind','C'],squad:['summon','R'],
-  sentinels:['summon','R'],night:['ultimate','V'],nova:['ultimate','V'],orb:['cast','T']
-};
 const symbols={
   veil:'M4 20Q0 12 9 12C9 1 24 3 23 12Q32 14 27 20H8M5 24H19M13 28H24',
   squad:'M16 27V3M11 9L16 3L21 9M10 26L5 11L2 17M5 11L12 14M22 26L27 11L30 17M27 11L20 14',
@@ -26,30 +20,4 @@ const symbols={
 };
 export function icon(id){
   return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${symbols[id]||'M16 3L28 16L16 29L4 16Z'}"/></svg>`;
-}
-
-export function updateBar(bar,p,m,fighting){
-  const ids=p.talents||[];
-  bar.hidden=!fighting||!ids.length;
-  if(bar.hidden)return;
-  const key=ids.join(',');
-  if(bar.dataset.ids!==key){
-    bar.dataset.ids=key;
-    bar.dataset.school=p.branch;
-    bar.innerHTML=[...ids].sort((a,b)=>Number(!!controls[b])-Number(!!controls[a])).map(id=>{
-      const t=talentById(id),control=controls[id];
-      const title=`${t.name} · ${t.kind} — ${t.text}`;
-      return control?`<button type="button" data-id="${id}" data-control="${control[0]}" title="${title}" aria-label="${title}">${icon(id)}<kbd>${control[1]}</kbd><b></b></button>`:
-        `<span data-id="${id}" tabindex="0" title="${title}" aria-label="${title}">${icon(id)}</span>`;
-    }).join('');
-  }
-  for(const button of bar.querySelectorAll('button')){
-    const id=button.dataset.id;
-    const wait=id==='blind'?m.blindWait:button.dataset.control==='roll'?Math.ceil(p.dodgeCooldown):p.waits?.[id];
-    const armed=id==='blind'&&p.blindArmed;
-    const text=armed?'✓':wait?String(wait):'';
-    const label=button.querySelector('b');
-    if(label.textContent!==text)label.textContent=text;
-    button.disabled=!!(wait||armed||!p.hp);
-  }
 }

@@ -29,14 +29,25 @@ export function drawArchery(c,grip,nock,length,loaded,plain=false){
   c.restore();
 }
 
-export function drawBowCharge(c,player,progress,minimum,offsetY=-62){
-  const x=player.x-25,y=player.y+offsetY,width=50,height=7;
+export function drawBowCharge(c,player,progress,minimum,offsetY=-62,size=1){
+  const x=-25,y=0,width=50,height=7;
+  const ready=progress>=minimum;
   c.save();
+  c.translate(player.x,player.y+offsetY);
+  c.scale(size,size);
   c.fillStyle='#111625e8';c.fillRect(x,y,width,height);
   c.fillStyle='#f5d49a';c.fillRect(x,y,width,1);
   c.fillStyle=progress>.92?ink.w:ink.u;
   c.fillRect(x+2,y+2,(width-4)*progress,height-4);
-  c.fillStyle='#ffeab8';c.fillRect(x+width*minimum,y-2,2,height+4);
+  if(ready){
+    c.save();
+    c.shadowColor='#66ffd4';c.shadowBlur=10;
+    c.fillStyle='#82ffe0';
+    c.fillRect(x+width*minimum-1,y-3,3,height+6);
+    c.restore();
+  }
+  c.fillStyle=ready?'#e1fff4':'#ffeab8';
+  c.fillRect(x+width*minimum,y-2,1,height+4);
   c.fillStyle='#f5d49a';c.fillRect(x+width-1,y,1,height);
   c.restore();
 }

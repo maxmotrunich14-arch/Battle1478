@@ -17,12 +17,12 @@ test('Centre releases three staggered bones that cannot be collected in flight',
   assert.equal(p.bones,0);
   collect(room,[p],first.ready);
   assert.equal(p.bones,1);
-  assert.equal(p.xp,1);
+  assert.ok(!('xp' in p));
   assert.equal(room.nextDrop,40900);
   assert.equal(room.loot.piles.length,2);
 });
 
-test('A thrown bone cannot grant a second talent point; FFA retains its original timing and rewards',()=>{
+test('Fountain and thrown bones grant no points in Arena or FFA',()=>{
   for(const ffa of [false,true]){
     const room={ffa,nextDrop:0},p=spawn(0,'А');
     initLoot(room);
@@ -31,13 +31,13 @@ test('A thrown bone cannot grant a second talent point; FFA retains its original
     const first=room.loot.piles[0];
     p.x=first.x;p.y=first.y;
     collect(room,[p],2000);
-    assert.equal(p.xp,ffa?0:1);
+    assert.ok(!('xp' in p));
     dropBone(room,p,Math.atan2(p.y,p.x),2100);
     const thrown=room.loot.piles.at(-1);
     p.x=thrown.x;p.y=thrown.y;
     collect(room,[p],3000);
     assert.equal(p.bones,1);
-    assert.equal(p.xp,ffa?0:1);
+    assert.ok(!('xp' in p));
   }
 });
 

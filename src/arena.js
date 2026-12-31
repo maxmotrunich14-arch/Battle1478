@@ -28,6 +28,7 @@ export const arena = {
 
 // Bake the masonry, plants and inlays once, independently of the camera.
 export function buildArena(symmetric=false){
+  arena.fires.length=0;
   const map=document.createElement('canvas');
   map.width=map.height=2700;
   const c=map.getContext('2d');

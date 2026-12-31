@@ -6,7 +6,7 @@
 <link rel="icon" href="data:,">
 <canvas id="field" aria-label="Арена. Движение: WASD, стрелки или касание"></canvas>
 <main id="lobby">
-  <output id="version" aria-label="Версия игры">Пре-супер-альфа 0.0.4</output>
+  <output id="version" aria-label="Версия игры">Пре-супер-альфа 0.0.5</output>
   <section>
     <header><span>АРЕНА &nbsp; / &nbsp; PvP</span><span id="status" role="status">Подключение…</span></header>
     <h1>Кровавая арена</h1>
@@ -19,6 +19,7 @@
               <option value="duel">Дуэль · 1 на 1 · 4 раунда</option>
               <option value="arena">Арена · 2–4 игрока · 4 раунда</option>
               <option value="solo">Соло с копией</option>
+              <option value="dev">DEV · Тренировочное поле</option>
               <option value="ffa3">FFA · 3 игрока · 3 раунда</option>
               <option value="ffa4">FFA · 4 игрока · 3 раунда</option>
             </select>
@@ -38,6 +39,16 @@
     </div>
     <div id="error" role="alert"></div>
     <button id="retry" hidden>Повторить подключение</button>
+    <details id="art-options">
+      <summary>Оформление арены</summary>
+      <div>
+        <label><input type="checkbox" value="floor">Камень и дорожки</label>
+        <label><input type="checkbox" value="inlay">Орнаменты</label>
+        <label><input type="checkbox" value="garden">Окружение и знамёна</label>
+        <label><input type="checkbox" value="shadows">Тени и свет</label>
+        <label><input type="checkbox" value="ui">Интерфейс</label>
+      </div>
+    </details>
     <footer>
       <a class="classic-link" href="./legacy.html">Тренировка и таланты</a>
       <a class="classic-link" href="./classic/index.html">Классическая игра</a>
@@ -49,12 +60,12 @@
   <button id="invite" title="Скопировать код"></button>
   <button id="leave">Выйти</button>
   <button id="overview" aria-pressed="false">Карта · M</button>
+  <output id="blood" title="1 кровь за каждое снятое HP противника"><svg viewBox="0 0 16 20" aria-hidden="true"><path fill="#640f29" d="M7 0h2v3h2v4h2v3h2v7h-2v2H3v-2H1v-7h2V7h2V3h2z"/><path fill="#df374c" d="M7 3h2v4h2v3h2v5h-2v2H5v-2H3v-5h2V7h2z"/><path fill="#ffb49c" d="M5 10h2v4H5z"/></svg>Кровь: <b>0</b><span></span></output>
   <button id="bones" title="G — бросить одну кость. Подойдите к кучке, чтобы подобрать."><img class="bone-icon" alt=""> <span>Кости: 0 · Бросить G</span></button>
   <button id="heal" title="Один раз за раунд">+20 HP за 3 кости</button>
   <button id="inventory-button">Инвентарь · Q</button>
-  <button id="summon" hidden>Мой отряд рядом · R</button>
-  <button id="blind" hidden>Где я??? · C</button>
   <button id="finish-training" hidden>Завершить раунд</button>
+  <button id="test-blood-collection" hidden>Проверить сбор крови</button>
   <small>WASD / стрелки · <span id="weapon-help">удерживай ЛКМ / пробел — натянуть лук</span> · Shift / F — <span id="evade-name">кувырок</span></small>
   <button id="roll">Кувырок</button>
   <button id="shoot">Лук</button>
@@ -63,15 +74,13 @@
       <span id="round-heading" hidden></span>
       <section id="duel-score" hidden><span></span><b></b><span></span></section>
       <strong id="countdown"></strong>
-      <button id="reopen" hidden>Прокачка · E</button>
+      <button id="reopen" hidden>Путь героя · E</button>
       <button id="ready">Начать тренировку</button>
       <div id="training-cheats" hidden>
-        <button id="infinite-talents" aria-pressed="false">∞ Очки талантов: выкл</button>
         <button id="infinite-bones" aria-pressed="false">∞ Кости: выкл</button>
       </div>
   </section>
-  <section id="talent-bar" hidden aria-label="Изученные таланты"></section>
-  <output id="drop-clock" hidden title="За каждую кучку фонтана +1 очко таланта"></output>
+  <output id="drop-clock" hidden></output>
 </nav>
 <output id="notice" hidden></output>
 <dialog id="upgrades" aria-label="Круг прокачки"></dialog>

@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createDevTargets,stepDevTargets} from '../src/devField.js';
+import {spawn,fire,beginDraw,stepArrows,damage} from '../src/duel.js';
+import {initLoot} from '../src/roomLoot.js';
+
+test('DEV: real arrows kill targets and each respawns on its own timer',()=>{
+  const room={dev:true,kills:0,arrows:[]};
+  initLoot(room);
+  const hero=spawn(0,'Игрок'),targets=createDevTargets();
+  assert.equal(new Set(targets.map(p=>p.id)).size,4);
+  const [near,mid,far,runner]=targets;
+  const start=runner.x;
+  stepDevTargets(targets,0,1/30);
+  assert.notEqual(runner.x,start);
+  near.hp=1;
+  beginDraw(hero,0,0);
+  fire(room,hero,0,2000,()=>.5);
+  stepArrows(room,[hero,...targets],1,2100);
+  assert.equal(near.hp,0);
+  assert.equal(hero.blood,1);
+  assert.equal(room.impacts.length,1);
+  assert.equal(room.impacts[0].damage,1);
+  for(const target of [mid,far,runner])damage(room,target,30,hero,2400);
+  assert.equal(room.kills,4);
+  assert.equal(hero.blood,61);
+  assert.ok(!room.result);
+  stepDevTargets(targets,4299,1/30);
+  assert.ok(targets.every(p=>!p.hp));
+  stepDevTargets(targets,4300,1/30);
+  assert.deepEqual(targets.map(p=>p.hp),[20,0,0,0]);
+  stepDevTargets(targets,4600,1/30);
+  assert.ok(targets.every(p=>p.hp===20));
+});

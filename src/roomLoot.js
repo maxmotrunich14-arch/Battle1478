@@ -54,9 +54,7 @@ export function dropBone(room,p,angle,now){
 export function claimPile(room,owner,index){
   const [pile]=room.loot.piles.splice(index,1);
   if(!owner.infiniteBones)owner.bones+=pile.amount;
-  const bonus=!!pile.fountain&&!room.ffa;
-  if(bonus)owner.xp=(owner.xp??0)+1;
-  (room.pickups??=[]).push({id:owner.id,x:pile.x,y:pile.y,amount:pile.amount,remains:pile.remains,bonus});
+  (room.pickups??=[]).push({id:owner.id,x:pile.x,y:pile.y,amount:pile.amount,remains:pile.remains});
 }
 
 export function collect(room,players,now){

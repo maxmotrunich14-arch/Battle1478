@@ -1,0 +1,21 @@
+.citadel #lobby{background:radial-gradient(ellipse,#07101b30 26%,#070d18aa 100%)}
+.citadel #lobby>section{
+  background:linear-gradient(120deg,#293842f7,#16212cfb 48%,#101822fa);
+  border-color:#bb935b;box-shadow:var(--rim),0 0 0 7px #13192199;
+}
+.citadel #lobby :is(input,select,#list){background:#0b141e;border-color:#49515a;box-shadow:inset 0 3px 6px #04091077}
+.citadel #lobby .primary{background:linear-gradient(#ac4351,#782435);box-shadow:inset 0 2px #e8786844,0 3px #080e17}
+.citadel #lobby .classic-link,.citadel #hud>button:not(#roll,#shoot),.citadel #hud>div:first-child,.citadel #hud #drop-clock{
+  background:linear-gradient(#263540f7,#131e2bf7);border:1px solid #9f8057;
+  color:#f1dfbf;box-shadow:inset 0 2px #e4cb9c16,0 2px 0 #090f18,0 4px 10px #070c1633;
+  border-radius:3px;
+}
+.citadel #hud>button.mana-action:not(#roll,#shoot){color:#abdffd;border-bottom:2px solid #5188ab}
+.citadel #hud>button#overview[aria-pressed=true]{background:#64313b;border-color:#f4c984}
+.citadel #hud>small{background:#0c1621df;border-color:#786447;color:#d9c6a4}
+.citadel :is(#lobby,#hud) :focus-visible{outline:2px solid #95ead3;outline-offset:3px}
+#art-options{font-size:14px;color:#dac49e;margin:8px 0}
+#art-options summary{cursor:pointer;text-align:center}
+#art-options>div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;padding:12px 0}
+#art-options label{display:flex;align-items:center;gap:6px;margin:0;cursor:pointer}
+#art-options input[type=checkbox]{width:16px;height:16px;accent-color:#883645;margin:0;padding:0}

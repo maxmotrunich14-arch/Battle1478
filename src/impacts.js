@@ -1,77 +1,106 @@
 import {ink} from './art/pixels.js';
 const lifetime=22000;
-const wet=['#301822','#55192a','#782135','#932c39','#b44846','#d87b61'];
-const dry=['#260e19','#430e1b','#651023','#801426','#991a29','#ad2934'];
+const wet=['#3b1020','#720f25','#a5102b','#c01934','#e43845','#ff9276'];
+const dry=['#200f18','#350f1a','#491323','#581824','#6a1d29','#812936'];
+const stages=Array.from({length:41},(_,step)=>wet.map((color,i)=>{
+  const channels=[1,3,5].map(j=>{
+    const a=parseInt(color.slice(j,j+2),16),b=parseInt(dry[i].slice(j,j+2),16);
+    return Math.round(a+(b-a)*step/40);
+  });
+  return `rgb(${channels.join(',')})`;
+}));
 
-function burst(hit,start){
+export function bloodPattern(hit){
   let state=Math.imul(hit.seed,0x9e3779b1);
   const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
-  const power=hit.lethal?1.35:Math.min(1.15,.56+.095*(hit.damage??4));
+  const units=Math.min(20,Math.max(1,hit.damage??4));
+  const power=.22+.26*Math.sqrt(units);
   const drops=[];
   function drop(angle,reach,r,lift,tail){
-    const x=Math.cos(angle)*reach*power,y=Math.sin(angle)*reach*power*.72;
-    const land=155+lift*3+reach*.94+rand()*65;
+    const x=Math.cos(angle)*reach*power,y=Math.sin(angle)*reach*power*.82;
+    const land=155+lift*2+reach*.85+rand()*42;
     drops.push({x,y,r:Math.max(1,r*power),lift:lift*power,land,tail,noise:rand()*30});
   }
-  // A dense core, broken directional jets and a lighter reverse spray.
-  const spread=[.42,1.08,.74,1.55,.56][hit.seed%5];
-  const tilt=hit.angle+(rand()-.5)*.6;
-  drop(tilt,12,14+rand()*6,8,0);
-  for(let i=0;i<10;i++)drop(tilt+i*2.4,5+rand()*23,4+rand()*8,6+rand()*24,0);
-  for(let i=0;i<4+power*3;i++){
-    const a=tilt+(i<2?Math.PI+(rand()-.5)*1.7:(rand()-.5)*2*spread);
-    const length=(i<2?32:65)+rand()*51;
+  // A pool at the feet and tapered jets continuing along the attack vector.
+  const tilt=hit.angle;
+  drop(tilt,0,20,8,0);
+  for(let i=0;i<3+units;i++)drop(tilt+i*2.4,4+rand()*17,5+rand()*8,6+rand()*16,0);
+  for(let i=0;i<1+Math.ceil(units/2);i++){
+    const a=tilt+(i===0?0:(i%2?1:-1)*(.23+rand()*.68));
+    const length=i===0?Math.min(151,157/power):55+rand()*48;
     for(let j=0;j<6;j++){
       const t=(j+rand()*.7)/6;
-      drop(a+(rand()-.5)*.18,15+length*t,1+rand()*3+(1-t)*3,12+rand()*29+t*14,j===4?9:3);
+      drop(a+(rand()-.5)*.09,14+length*t,2+rand()*2+(1-t)*5,18+t*18+rand()*5,i===0?15:7);
     }
   }
-  for(let i=0;i<24*power;i++)drop(tilt+(rand()-.5)*4.5,24+rand()*100,1+rand()*1.5,15+rand()*58,2);
+  for(let i=0;i<4+units*2;i++)drop(tilt+(rand()-.5)*2.4,24+rand()*90,1+rand()*1.5,10+rand()*33,2);
+  return {drops,power};
+}
+
+function burst(hit,start){
   // One texel represents two world units. Reuse the finished stain until it dries.
   const canvas=document.createElement('canvas');
   canvas.width=192;canvas.height=144;
-  return {...hit,start,drops,canvas,power,frame:-1};
+  return {...hit,...bloodPattern(hit),start,canvas,frame:-1};
 }
 
 function paintStain(b,age){
-  const frame=age<1100?Math.floor(age/50):age<5500?22:23;
+  const drying=Math.max(0,Math.min(40,Math.floor((age-3400)/250)));
+  const frame=age<3400?Math.floor(age/60):57+drying;
   if(frame===b.frame)return;
   b.frame=frame;
-  const c=b.canvas.getContext('2d'),palette=frame===23?dry:wet;
+  const c=b.canvas.getContext('2d'),palette=stages[drying];
   c.clearRect(0,0,192,144);
-  // Outline all lobes together so overlapping drops merge into a single pool.
-  for(let layer=0;layer<3;layer++)for(const d of b.drops){
+  // Each landed droplet becomes an uneven, chunky pixel pool, not a smooth oval.
+  for(const d of b.drops){
     const elapsed=age-d.land;
     if(elapsed<0)continue;
-    const growth=Math.min(1,elapsed/(35+d.r*18));
-    const radius=d.r*(.58+.42*growth)*.5;
-    const x=96+Math.round(d.x/2),y=72+Math.round(d.y/2);
-    if(radius<1.6){
-      if(layer===0){
-        c.fillStyle=palette[d.noise>15?2:3];
-        c.fillRect(x,y,Math.ceil(radius),1);
+    const growth=1-(1-Math.min(1,elapsed/(1400+d.r*85)))**2;
+    const radius=Math.max(.65,d.r*(.28+.72*growth)*.5);
+    const cx=96+Math.round(d.x/2),cy=72+Math.round(d.y/2);
+    const rx=Math.max(1,radius*(1.05+.22*Math.sin(d.noise)));
+    const ry=Math.max(.7,radius*(.62+.2*Math.cos(d.noise*.7)));
+    const rows=Math.ceil(ry),seed=Math.floor(d.noise*997);
+    for(let row=-rows;row<=rows;row++){
+      const profile=Math.sqrt(Math.max(0,1-(row/ry)**2));
+      const wobble=.72+.28*Math.sin(seed+row*1.71)+.12*Math.sin(seed*.31+row*3.7);
+      const half=rx*profile*wobble;
+      if(half<.55){
+        if((row+seed)%3===0){c.fillStyle=palette[3];c.fillRect(cx,cy+row,1,1)}
+        continue;
       }
-      continue;
+      const left=Math.floor(cx-half),right=Math.ceil(cx+half);
+      // Gaps and protruding pixels break the contour into small irregular lobes.
+      let x=left;
+      while(x<=right){
+        const edge=x-left<2||right-x<2;
+        const hash=Math.sin((x+seed*13.1)*12.9898+(row+seed)*78.233)*43758.5453;
+        const noise=hash-Math.floor(hash);
+        if(edge&&noise<.2){x+=1;continue}
+        const depth=Math.abs((x-cx)/Math.max(1,half));
+        const color=depth<.28&&Math.abs(row)<ry*.36?palette[4]:depth<.58?palette[2]:palette[1];
+        c.fillStyle=color;
+        const chunk=1+(noise>.76&&x<right-1?1:0);
+        c.fillRect(x,cy+row,Math.min(chunk,right-x+1),1);
+        x+=chunk;
+      }
+      // Tiny satellite pixels make the rim look splashed rather than stamped.
+      const mote=Math.sin(seed*4.1+row*9.7);
+      if(Math.abs(row)<rows*.78&&mote>.58){
+        const side=mote>.82?1:-1;
+        c.fillStyle=palette[mote>.82?3:2];
+        c.fillRect(cx+side*(Math.ceil(half)+1),cy+row,1,1);
+      }
     }
-    const rx=radius*(1.25-layer*.24),ry=Math.max(1,radius*(.75-layer*.16));
-    c.fillStyle=palette[layer];
-    for(let line=-Math.floor(ry);line<=ry;line++){
-      const half=rx*Math.sqrt(1-(line/ry)**2);
-      const shift=Math.round(Math.sin(d.noise+line*.85)*rx*.22);
-      c.fillRect(x+shift-Math.round(half),y+line,1+2*Math.round(half),1);
-    }
-  }
-  for(const d of b.drops){
-    if(age<d.land||d.r<4)continue;
-    const x=96+Math.round(d.x/2),y=72+Math.round(d.y/2);
-    const w=Math.ceil(d.r*.32);
-    c.fillStyle=palette[3];
-    c.fillRect(x-w,y-1,w+1,1);
-    if(d.noise>11){
-      c.fillStyle=palette[4];
-      c.fillRect(x-w,y-1,w,1);
-      c.fillStyle=palette[5];
-      c.fillRect(x-w,y-1,1,1);
+    if(d.r>4&&elapsed>180){
+      // One short, broken run-off trail points away from the impact.
+      const tx=-Math.sign(d.x||1),ty=-Math.sign(d.y||0);
+      const length=Math.min(5,Math.ceil(radius*.55));
+      for(let i=1;i<=length;i++){
+        if(Math.sin(seed+i*5.3)<-.18)continue;
+        c.fillStyle=i<3?palette[2]:palette[1];
+        c.fillRect(cx+tx*i,cy+ty*i,1,1);
+      }
     }
   }
 }
@@ -109,7 +138,7 @@ function spray(c,b,age){
   }
   if(age<115){
     const t=age/115;
-    for(const offset of [-1.25,1.88,.1,3.24]){
+    for(const offset of [-.65,.72,.03]){
       const a=b.angle+offset;
       for(let j=0;j<7*(1-t);j++){
         const r=(t*27+j*2)*b.power;
@@ -121,7 +150,12 @@ function spray(c,b,age){
 
 export function createImpacts(){
   const active=[];
+  let collecting=null;
   return {
+    collect(now){
+      collecting=now;
+      return active.filter(b=>!b.bone).map(b=>({x:b.footX,y:b.footY,seed:b.seed}));
+    },
     add(hit,now){
       active.push(hit.bone?{...hit,start:now}:burst(hit,now));
       if(active.length>64)active.shift();
@@ -134,7 +168,7 @@ export function createImpacts(){
         const age=now-b.start;
         if(age<150||b.bone)continue;
         paintStain(b,age);
-        c.globalAlpha=Math.min(1,(lifetime-age)/4500);
+        c.globalAlpha=Math.min(1,(lifetime-age)/4500)*(collecting==null?1:Math.max(0,1-(now-collecting)/1700));
         c.drawImage(b.canvas,Math.round(b.footX)-192,Math.round(b.footY)-144,384,288);
       }
       c.restore();

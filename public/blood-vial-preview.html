@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сбор крови</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#11151b}
+body{font-family:Georgia,"Times New Roman",serif;color:#d3c6aa}
+svg{display:block;width:100%;height:100%;background:#141920}
+.grain{opacity:.16}
+.frame{fill:#191f27;stroke:#05070a;stroke-width:5}
+.glass-edge{stroke:#05070a;stroke-width:9;stroke-linecap:round}
+.glass-light{stroke:#94a1a3;stroke-width:2;opacity:.75}
+.glass-shade{stroke:#283039;stroke-width:3}
+.tick{stroke:#080a0e;stroke-width:5;stroke-linecap:square}
+.tick-light{stroke:#657079;stroke-width:1}
+.label{fill:#d8c9a5;font-size:22px;letter-spacing:3px}
+.label-max{fill:#f0d292;font-weight:bold;font-size:23px;letter-spacing:4px}
+.subtle{fill:#cbb994;font-size:14px;letter-spacing:4px}
+body{background:radial-gradient(ellipse,#431523,#0b1018 67%)}
+svg{background:transparent}
+html.game,html.game body{background:transparent}
+html.game svg{height:100dvh}
+html.game svg>g:first-of-type{opacity:.12}
+html.game .grain{opacity:.04}
+@media(max-aspect-ratio:1/1){svg{width:180%;margin-left:-40%}}
+</style>
+<svg viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Концепт колбы крови со шкалой уровней">
+<defs>
+ <linearGradient id="liquid"><stop stop-color="#45041a"/><stop offset=".21" stop-color="#bf1237"/><stop offset=".48" stop-color="#970c2a"/><stop offset=".85" stop-color="#65091d"/><stop offset="1" stop-color="#2f0513"/></linearGradient>
+ <clipPath id="inside"><path d="M402 150H498V432Q450 456 402 432Z"/></clipPath>
+ <radialGradient id="spark"><stop stop-color="#ff663e" stop-opacity=".85"/><stop offset="1" stop-color="#ec0738" stop-opacity="0"/></radialGradient>
+ <linearGradient id="glass" x2="1"><stop stop-color="#070a0d"/><stop offset=".12" stop-color="#39434b"/><stop offset=".2" stop-color="#151b21"/><stop offset=".78" stop-color="#11171c"/><stop offset=".9" stop-color="#303941"/><stop offset="1" stop-color="#05070a"/></linearGradient>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#9d7b4e"/><stop offset=".25" stop-color="#3c3025"/><stop offset=".65" stop-color="#15181c"/><stop offset="1" stop-color="#05070a"/></linearGradient>
+ <radialGradient id="vignette"><stop offset=".35" stop-color="#11151b" stop-opacity="0"/><stop offset="1" stop-color="#05070a" stop-opacity=".72"/></radialGradient>
+ <pattern id="grain" width="19" height="19" patternUnits="userSpaceOnUse">
+  <path d="M2 4h1M13 12h1M7 17h1" stroke="#a8a19a" stroke-width="1"/>
+ </pattern>
+ <filter id="shadow" x="-80%" y="-40%" width="260%" height="200%">
+  <feGaussianBlur stdDeviation="11"/>
+ </filter>
+</defs>
+<!-- The charcoal slash pattern from the sketch, subdued against the dark field. -->
+<g stroke="#05070a" stroke-width="7" stroke-linecap="round" opacity=".38">
+ <path d="M-36 173 125-19M-26 285 181 31M42 471 294 148M142 544 350 284"/>
+ <path d="M555-25 414 103M930 15 680 233M934 202 694 453M838 449 648 560"/>
+ <path d="M-9 74 56 0M196 560 310 423M601 559 541 612"/>
+</g>
+<rect width="900" height="560" fill="url(#grain)" class="grain"/>
+<ellipse cx="450" cy="518" rx="92" ry="16" fill="#000" opacity=".6" filter="url(#shadow)"/>
+<text x="450" y="47" text-anchor="middle" class="subtle">СБОР КРОВИ</text>
+<path d="M397 154H503V432Q503 464 450 470Q397 464 397 432Z" fill="url(#glass)" class="glass-edge"/>
+<g clip-path="url(#inside)">
+ <path id="pool" fill="url(#liquid)"/>
+ <path id="wave" fill="none" stroke="#ff6262" stroke-width="3"/>
+ <g id="foam" fill="#ff7865"/>
+</g>
+<path d="M408 168v255q0 17 11 24" fill="none" class="glass-light"/>
+<path d="M491 168v258q0 12-8 19" fill="none" class="glass-shade"/>
+<path d="M419 176v192" stroke="#bcc5c5" stroke-width="2" opacity=".2"/>
+<!-- Heavy brass collar and dark mouth rim. -->
+<path d="M389 145h122v24H389z" fill="url(#metal)" stroke="#05070a" stroke-width="5"/>
+<path d="M397 149h106v5H397z" fill="#c19a60" opacity=".65"/>
+<ellipse cx="450" cy="144" rx="65" ry="15" fill="#090c10" stroke="#05070a" stroke-width="5"/>
+<ellipse cx="450" cy="143" rx="55" ry="8" fill="#202830" stroke="#5b6669" stroke-width="2"/>
+<ellipse cx="450" cy="143" rx="45" ry="4" fill="#070a0d"/>
+<!-- Bottom glass heel. -->
+<path d="M398 430q52 17 104 0v13q-52 23-104 0z" fill="url(#metal)" stroke="#05070a" stroke-width="5"/>
+<path d="M412 439q38 12 76 0" fill="none" stroke="#9da8a4" stroke-width="2" opacity=".65"/>
+<!-- Engraved level notches, clear enough to read before the vial is filled. -->
+<g>
+ <path d="M402 193h47M402 240h33M402 288h33M402 335h33M402 383h33" class="tick"/>
+ <path d="M402 191h45M402 238h31M402 286h31M402 333h31M402 381h31" class="tick-light"/>
+ <g text-anchor="end">
+ <text x="376" y="201" class="label-max">MAX</text>
+ <text x="376" y="248" class="label">4 LVL</text>
+ <text x="376" y="296" class="label">3 LVL</text>
+ <text x="376" y="343" class="label">2 LVL</text>
+ <text x="376" y="391" class="label">1 LVL</text>
+ </g>
+</g>
+<path d="M373 490h154" stroke="#9d7b4e" stroke-width="1" opacity=".5"/>
+<text id="amount" x="450" y="519" text-anchor="middle" class="label-max"/>
+<text id="gain" x="450" y="547" text-anchor="middle" fill="#ff9690" font-size="17"/>
+<ellipse id="halo" cx="450" cy="142" rx="86" ry="32" fill="url(#spark)"/>
+<g id="rain"/>
+</svg>
+<script>
+const $=id=>document.getElementById(id),args=new URLSearchParams(location.search);
+const game=args.has('game');
+document.documentElement.classList.toggle('game',game);
+const read=(key,fallback)=>Math.max(0,Math.floor(Number(args.get(key)??fallback)||0));
+const from=Math.min(500,read('from',0)),gain=read('gain',500),to=Math.min(500,from+gain);
+$('gain').textContent=`+${gain} за раунд`;
+const count=gain?Math.min(45,Math.ceil(3*Math.sqrt(gain))):game?12:0;
+const drops=Array.from({length:count},(_,i)=>{
+ const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+ g.innerHTML='<circle r="18" fill="url(#spark)"/><path fill="#d11539" stroke="#720b28" d="M-15 0 -3 -4H3L6 -1V2L3 5H-2Z"/><path fill="#ffc198" d="M-3 -3h6v2h-6z"/>';
+ $('rain').append(g);
+ const side=i%2?1:-1;
+ return {g,side,x:450+side*(160+i*79%268),y:220+i*113%280,dx:Math.sin(i*17)*29,
+ delay:100+i*1550/count,size:.67+(i*23%10)/18};
+});
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.source!==parent||event.data?.type!=='blood-sources')return;
+ const points=event.data.points;
+ if(!Array.isArray(points)||!points.length)return;
+ const svg=document.querySelector('svg'),matrix=svg.getScreenCTM();
+ if(!matrix)return;
+ // Convert actual arena stain positions to this SVG's letterboxed coordinates.
+ const inverse=matrix.inverse();
+ const origin=frameElement?.getBoundingClientRect();
+ points.forEach((p,i)=>{
+   if(!Number.isFinite(p.x)||!Number.isFinite(p.y))return;
+   let drop=drops[i];
+   if(!drop){
+     const g=drops[0]?.g.cloneNode(true);
+     if(!g)return;
+     $('rain').append(g);
+     drop={g,delay:100+i*1550/points.length,size:.8,dx:Math.sin(i*17)*29,side:i%2?1:-1};
+     drops.push(drop);
+   }
+   const point=new DOMPoint(p.x-(origin?.left||0),p.y-(origin?.top||0)).matrixTransform(inverse);
+   drop.x=point.x;drop.y=point.y;
+ });
+ for(let i=points.length;i<drops.length;i++){
+   const point=new DOMPoint(points[i%points.length].x,points[i%points.length].y).matrixTransform(inverse);
+   drops[i].x=point.x;drops[i].y=point.y;
+ }
+ start=performance.now();
+});
+const bubbles=Array.from({length:14},()=>{
+ const dot=document.createElementNS('http://www.w3.org/2000/svg','rect');
+ dot.setAttribute('width',3);dot.setAttribute('height',3);$('foam').append(dot);return dot;
+});
+const clamp=x=>Math.max(0,Math.min(1,x));
+const height=n=>430-n*.474;
+let start=performance.now();
+function render(now){
+ const t=now-start;
+ let filled=0,hit=0,light=0;
+ for(const {g,x,y,dx,side,delay,size} of drops){
+   const age=t-delay;
+   filled+=clamp((age-1040)/210);
+   hit+=Math.max(0,1-Math.abs(age-1080)/160);
+   light+=Math.max(0,1-Math.abs(age-730)/125);
+   g.style.display=age<0||age>1060?'none':'';
+   if(age<0||age>1060)continue;
+   function point(ms){
+     const u=clamp(ms/720),v=1-u,f=clamp((ms-720)/340);
+     return [x*v*v*v+3*(x+side*56)*v*v*u+3*(450+dx)*v*u*u+(450+dx)*u**3,
+       y*v**3+3*115*v*v*u+3*(42+Math.abs(dx))*v*u*u+143*u**3+(height(from+(to-from)*filled/Math.max(1,drops.length))-143)*f*f];
+   }
+   const [a,b]=point(age),[px,py]=point(age-5);
+   g.setAttribute('transform',`translate(${a} ${b}) rotate(${Math.atan2(b-py,a-px)*180/Math.PI}) scale(${size*clamp(age/110)})`);
+ }
+ const n=from+(to-from)*(drops.length?filled/drops.length:0),level=height(n);
+ $('amount').textContent=`${Math.round(n)} / 500`;
+ $('halo').setAttribute('opacity',Math.min(.9,.08+light*.38));
+ const amp=Math.min(6,hit*2+1.2);
+ let path='';
+ for(let i=0;i<=24;i++){
+   const y=level+amp*(Math.sin(i*.46+t*.009)+.4*Math.cos(i*.84-t*.017));
+   path+=`${i?'L':'M'}${402+i*4} ${Math.round(y)}`;
+ }
+ $('wave').setAttribute('d',n?path:'');
+ $('pool').setAttribute('d',n?path+'V460H402Z':'');
+ bubbles.forEach((dot,i)=>{
+   const u=(t/1450+i*.618)%1;
+   dot.setAttribute('x',410+(i*37)%81);dot.setAttribute('y',level+u*(444-level));
+   dot.setAttribute('opacity',n?Math.sin(u*Math.PI)*.6:0);
+ });
+ if(!game&&t>5200)start=now;
+ if(!game||t<3300)requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>
+</html>
