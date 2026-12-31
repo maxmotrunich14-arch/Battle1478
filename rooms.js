@@ -349,6 +349,7 @@ export function attachRooms(server,prepMs=preparation,{countMs=3000,iceServers=c
         }
         if(m.type==='aim'&&Number.isFinite(m.angle))ws.player.aim=m.angle;
         if(m.type==='move'&&Array.isArray(m.inputs)&&m.inputs.length<=8){
+          if(Number.isFinite(m.angle))ws.player.aim=m.angle;
           // Allow packets to arrive in bursts, but bound travel by server time.
           ws.credit=Math.min(300,ws.credit+Math.max(0,now-ws.lastMove));
           ws.lastMove=now;

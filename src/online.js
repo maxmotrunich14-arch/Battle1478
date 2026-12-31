@@ -18,6 +18,7 @@ import {advance,reconcile} from './networkMovement.js';
 import {drawBow,drawBowCharge} from './weapons/visuals/bow.js';
 import {drawArrow} from './weapons/visuals/arrow.js';
 import {syncArrows,arrowTip} from './arrowMotion.js';
+import {pushSample,sampleMotion,smoothAngle,remoteDelay} from './remoteMotion.js';
 import {createImpacts} from './impacts.js';
 import {drawCharge,minimumDraw,bowRange} from './duel.js';
 import {drawWalls,clearRange} from './cover.js';
@@ -570,6 +571,7 @@ function receive(m){
     startPing();
   }
   if(m.type==='state'&&room){
+    const receivedAt=performance.now();
     if(room.round!==m.round||!room.arrows){
       hideVial();
       room.startBlood=m.players.find(p=>p.id===room.id).blood??0;
@@ -584,7 +586,7 @@ function receive(m){
         fallbackNotice=null;
       }
     }
-    syncArrows(room.arrows,m.arrows,performance.now());
+    syncArrows(room.arrows,m.arrows,receivedAt);
     for(const hit of m.impacts??[])room.effects.add(hit,performance.now());
     if(m.result&&!room.result){
       closeTalents();
@@ -616,7 +618,7 @@ function receive(m){
       $('ready').hidden=!room.solo;
       $('countdown').textContent=`Раунд ${m.round}/${rounds} · ${prep} с · Подготовка`;
     }
-    room.snapshot=performance.now();
+    room.snapshot=receivedAt;
     for(const pickup of m.pickups??[]){
       room.pickups.push({...pickup,start:room.snapshot});
       if(pickup.id===room.id)sfx.bonePickup();
@@ -659,7 +661,9 @@ function receive(m){
     for(const p of bodies){
       if(!actors.has(p.id)){
         const actor=p.id===room.id?player:{speed:186,hurtFlash:0};
-        actors.set(p.id,Object.assign(actor,p,{walk:0,vx:0,vy:0,reaction:null,reborn:null}));
+        const aim=Number.isFinite(p.aim)?p.aim:0;
+        actors.set(p.id,Object.assign(actor,p,{walk:0,vx:0,vy:0,reaction:null,reborn:null,
+          motion:[],aimView:aim,aimTarget:aim}));
       }
       const actor=actors.get(p.id);
       if(actor.hp>p.hp){
@@ -702,8 +706,10 @@ function receive(m){
         drawLocalStart=0;
       }
       actor.target=p;
-      // Other players' dodges are hidden: draw them normally while the server still skips damage.
-      if(actor!==player)actor.dodge=null;
+      if(actor!==player){
+        pushSample(actor.motion,receivedAt,p.x,p.y,p.dodge);
+        if(Number.isFinite(p.aim))actor.aimTarget=p.aim;
+      }
     if(p.id===room.id)reconcile(player,p,pending);
     }
   }
@@ -985,18 +991,14 @@ $('shoot').onpointerup=e=>{
 $('shoot').onpointercancel=()=>{aimTouch=null;cancelBowDraw()};
 $('shoot').onlostpointercapture=()=>{if(aimTouch){aimTouch=null;cancelBowDraw()}};
 function flush(now){
-  send({type:'move',round:room.round,inputs:outgoing});
+  send({type:'move',round:room.round,inputs:outgoing,angle:aim});
   outgoing.length=0;
-  lastSent=now;
+  lastSent=lastAim=now;sentAim=aim;
 }
 function input(now,dt){
   const keyboard=keys.size>0&&!wheel.open&&!paths.open&&!bag.open;
   let x=keyboard?pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'):(stick?.dx??0);
   let y=keyboard?pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp'):(stick?.dy??0);
-  if(aim!==sentAim&&now-lastAim>=125){
-    send({type:'aim',angle:aim,round:room.round});
-    lastAim=now;sentAim=aim;
-  }
   const roll=rollRequested&&now>=rollReady&&!player.dodge&&(!resourcesEnabled(room)||player.energy>=energyCost);
   if(roll&&Math.hypot(x,y)<.05){x=Math.cos(aim);y=Math.sin(aim)}
   const oldX=player.x,oldY=player.y;
@@ -1019,6 +1021,10 @@ function input(now,dt){
     }
   }
   if(outgoing.length&&(roll||now-lastSent>=33||outgoing.length===8))flush(now);
+  if(!outgoing.length&&aim!==sentAim&&now-lastAim>=50){
+    send({type:'aim',angle:aim,round:room.round});
+    lastAim=now;sentAim=aim;
+  }
   if((spaceDraw||mouseDraw||aimTouch)&&!drawLocalStart)beginBowDraw();
   player.vx=(player.x-oldX)/(dt||1);
   player.vy=(player.y-oldY)/(dt||1);
@@ -1043,10 +1049,15 @@ function frame(now){
   for(const p of actors.values()){
     p.hurtFlash=Math.max(0,p.hurtFlash-dt);
     if(p===player)continue;
-    const t=p.target,k=1-Math.exp(-22*dt),x=(t.x-p.x)*k,y=(t.y-p.y)*k;
-    p.x+=x;p.y+=y;p.facing=t.facing;
+    const t=p.target,pos=sampleMotion(p.motion??[],now-remoteDelay);
+    const nextX=pos?pos.x:t.x,nextY=pos?pos.y:t.y;
+    const x=nextX-p.x,y=nextY-p.y;
+    p.x=nextX;p.y=nextY;
+    p.dodge=pos?pos.dodge:null;
+    p.facing=p.dodge&&Math.abs(p.dodge.x)>.05?Math.sign(p.dodge.x):t.facing;
     p.vx=x/(dt||1);p.vy=y/(dt||1);
     p.walk+=Math.hypot(x,y)*.085;
+    if(Number.isFinite(p.aimTarget))p.aimView=smoothAngle(p.aimView,p.aimTarget,dt);
   }
   c.fillStyle='#090d16';c.fillRect(0,0,innerWidth,innerHeight);
   c.save();
@@ -1110,7 +1121,7 @@ function frame(now){
     drawTeamMarker(c,p,kind,now/1000);
   }
   for(const p of [...actors.values()].sort((a,b)=>a.y-b.y)){
-    const angle=p===player?aim:p.target.aim;
+    const angle=p===player?aim:(Number.isFinite(p.aimView)?p.aimView:(p.target.aim??0));
     if(!p.dodge)p.facing=Math.cos(angle)<0?-1:1;
     c.save();
     if(p.skeleton){

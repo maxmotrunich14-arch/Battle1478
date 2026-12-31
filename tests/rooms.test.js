@@ -295,11 +295,12 @@ test('Rooms synchronize movement, enforce capacity and remove empty rooms',{time
   assert.ok((await wait(guest,'talents')).error);
   assert.equal(combat.players[0].ack,0);
   assert.equal(combat.players[0].speed,186);
-  send(host,'move',{round:initial.round,inputs:[{seq:1,x:100,y:0,ms:50}]});
+  send(host,'move',{round:initial.round,inputs:[{seq:1,x:100,y:0,ms:50}],angle:1.25});
   const moved=await wait(guest,'state',m=>m.players[0].x>upgraded.players[0].x);
   assert.equal(moved.players[1].x,upgraded.players[1].x);
   assert.equal(moved.players[0].ack,1);
   assert.equal(moved.players[0].x,upgraded.players[0].x+9.3);
+  assert.equal(moved.players[0].aim,1.25);
   send(host,'move',{round:initial.round,inputs:[{seq:1,x:100,y:0,ms:50}]});
   assert.equal((await wait(guest,'state')).players[0].x,moved.players[0].x);
   await Promise.all([host,guest,b,c].map(ws=>{send(ws,'leave');return wait(ws,'left')}));
